@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>エージェント個別共有「これ以上増やさない」実務対策と世の中の実運用 調査報告書（2026-07-25）</title>
+<style>
+  :root{
+    --navy:#1a2b4a; --blue:#2563eb; --lightblue:#eff6ff;
+    --red:#b91c1c; --lightred:#fef2f2;
+    --green:#15803d; --lightgreen:#f0fdf4;
+    --amber:#b45309; --lightamber:#fffbeb;
+    --gray:#64748b; --lightgray:#f8fafc; --border:#e2e8f0;
+    --text:#1e293b;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:"Yu Gothic UI","Meiryo",sans-serif; color:var(--text); background:#f1f5f9; line-height:1.8; font-size:15px;}
+  .container{max-width:1080px; margin:0 auto; padding:24px 16px 64px;}
+  header{background:linear-gradient(135deg,#14532d,#15803d); color:#fff; border-radius:12px; padding:36px 40px; margin-bottom:28px;}
+  header .doc-type{font-size:12px; letter-spacing:2px; opacity:.85; margin-bottom:8px;}
+  header h1{font-size:25px; line-height:1.55; margin-bottom:14px;}
+  header .meta{font-size:13px; opacity:.9;}
+  h2{font-size:20px; color:var(--navy); border-left:6px solid var(--green); padding-left:12px; margin:44px 0 16px;}
+  h3{font-size:16.5px; color:var(--navy); margin:26px 0 10px;}
+  p{margin-bottom:12px;}
+  section{background:#fff; border-radius:12px; padding:28px 32px; margin-bottom:24px; box-shadow:0 1px 3px rgba(0,0,0,.06);}
+  section h2:first-child{margin-top:0;}
+  table{width:100%; border-collapse:collapse; margin:14px 0 20px; font-size:13.5px;}
+  th{background:var(--navy); color:#fff; padding:9px 10px; text-align:left; font-weight:600; vertical-align:top;}
+  td{border:1px solid var(--border); padding:9px 10px; vertical-align:top; background:#fff;}
+  tr:nth-child(even) td{background:var(--lightgray);}
+  .verdict{background:var(--lightgreen); border:2px solid var(--green); border-radius:10px; padding:20px 24px; margin:16px 0;}
+  .verdict .label{display:inline-block; background:var(--green); color:#fff; font-size:12px; font-weight:700; padding:2px 12px; border-radius:20px; margin-bottom:10px;}
+  .verdict p{font-size:15.5px;}
+  .note{background:var(--lightamber); border-left:5px solid var(--amber); border-radius:0 8px 8px 0; padding:14px 18px; margin:14px 0; font-size:13.5px;}
+  .bad{background:var(--lightred); border-left:5px solid var(--red); border-radius:0 8px 8px 0; padding:14px 18px; margin:14px 0; font-size:13.5px;}
+  .info{background:var(--lightblue); border-left:5px solid var(--blue); border-radius:0 8px 8px 0; padding:14px 18px; margin:14px 0; font-size:13.5px;}
+  blockquote{background:var(--lightgray); border-left:4px solid var(--gray); padding:12px 18px; margin:12px 0; font-size:13.5px; border-radius:0 8px 8px 0;}
+  blockquote .src{display:block; margin-top:6px; font-size:12px; color:var(--gray);}
+  code{background:#e8edf5; padding:1px 6px; border-radius:4px; font-size:12.5px; font-family:Consolas,monospace;}
+  pre{background:#0f172a; color:#e2e8f0; padding:14px 18px; border-radius:8px; overflow-x:auto; font-size:12.5px; font-family:Consolas,monospace; line-height:1.6; margin:12px 0;}
+  a{color:var(--blue); word-break:break-all;}
+  ul,ol{margin:0 0 14px 24px;}
+  li{margin-bottom:6px;}
+  .badge{display:inline-block; font-size:11.5px; font-weight:700; padding:1px 10px; border-radius:20px; white-space:nowrap;}
+  .b-red{background:var(--red); color:#fff;}
+  .b-amber{background:var(--amber); color:#fff;}
+  .b-green{background:var(--green); color:#fff;}
+  .b-gray{background:var(--gray); color:#fff;}
+  .toc{background:var(--lightgray); border:1px solid var(--border); border-radius:10px; padding:18px 24px; font-size:14px;}
+  .toc ol{margin-left:20px;}
+  .toc a{text-decoration:none;}
+  .kicker{font-size:12.5px; color:var(--gray);}
+  footer{text-align:center; font-size:12px; color:var(--gray); margin-top:32px;}
+  .num{display:inline-flex; align-items:center; justify-content:center; min-width:26px; height:26px; border-radius:50%; background:var(--green); color:#fff; font-size:13px; font-weight:700; margin-right:8px;}
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <div class="doc-type">調査報告書（続編）</div>
+  <h1>エージェント個別共有を「これ以上増やさない」ための実務対策と<br>世の中の企業はどう運用しているかの広範調査</h1>
+  <div class="meta">調査実施日：2026年7月25日　｜　前提：エージェントビルダーの停止・ライセンス/サービスプラン剥奪は<strong>選択肢から除外</strong>（全社Premium=E3+M365 Copilot有償でAI活用推進中のため）。棚卸しは実施済み。Microsoftサポートへは起票済み・回答待ち。　｜　調査範囲：Microsoft公式に限定せず、Microsoft社内実践・海外コンサル/MVP・コミュニティ・API/ツール・国内記事まで拡大</div>
+</header>
+
+<section>
+  <h2 id="s0">0. 前回提案の訂正と本調査の前提</h2>
+  <p>前回報告の代替策のうち「ユーザーアクセス設定による作成入口の閉鎖」「サービスプラン無効化」は、貴社の方針（全ユーザーへ有償Copilotを付与しPremiumとしてAI活用を推進・エージェントビルダーは維持）と相容れない提案でした。<strong>本報告ではこの2案を撤回し、「作成も利用も全開放のまま、個別共有の増殖だけを実務的に止める」方法に絞って再調査</strong>しました。</p>
+  <div class="verdict">
+    <span class="label">結論</span>
+    <p><strong>世の中の実務標準は「事前禁止（prevent）」ではなく「検知して即座に無効化する（detect &amp; remediate）」である。</strong>個別共有を事前にブロックする機能はMicrosoft 365に存在しないため、どの企業もそこは同じ土俵にいる。実務でこれに最も近い効果を出しているのは、<strong>「新たに共有されたエージェントを検知し、承認リスト外なら管理センターで即ブロック（＝テナント全体でアクセス不能化。共有リンクは無効になる）」という運用</strong>で、これはUI操作でも、Graph API（プレビュー）による半自動化でも実現できる。Microsoft自身も社内では「作成は全社員に開放し、公開・放置を統制する」モデルで運用している。</p>
+  </div>
+  <p class="kicker">※ 即効策の具体手順は<a href="#s2">2章</a>、世の中の実運用パターンの調査結果は<a href="#s3">3章</a>。</p>
+</section>
+
+<section>
+  <h2>目次</h2>
+  <div class="toc">
+    <ol>
+      <li><a href="#s1">まず前提の再確認：個別共有の「事前禁止」は世界中どのテナントでも不可能</a></li>
+      <li><a href="#s2">即効策：「共有されても使えない」状態を作る検知→ブロック運用</a></li>
+      <li><a href="#s3">世の中の実運用調査：同じ課題を持つ企業はどうしているか</a></li>
+      <li><a href="#s4">将来展望：Agent 365・ポリシーテンプレート・ロードマップ</a></li>
+      <li><a href="#s5">推奨する当面の運用（まとめ）</a></li>
+      <li><a href="#s6">ソースURL一覧（全件）</a></li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <h2 id="s1">1. 前提の再確認：個別共有の「事前禁止」は世界中どのテナントでも不可能</h2>
+  <p>重要なのは、これが<strong>貴社テナント固有の問題ではなく、製品側に機能が存在しない</strong>という点です。したがって「同じような会社」も全て、事前禁止はできない前提で運用を組んでいます。裏付け：</p>
+  <ul>
+    <li>公式ドキュメントで最も厳しい「No users（ユーザーなし）」ですら「ユーザーは引き続き特定の個人と直接共有できる」と明記——<a href="https://learn.microsoft.com/en-us/microsoft-365/admin/manage/agent-settings?view=o365-worldwide#sharing" target="_blank" rel="noopener">Agent settings（Microsoft Learn 英語版）</a></li>
+    <li>Copilot Studio（フル版）向けのマネージド環境「共有の制限」ですら、個人単位のViewer共有を完全には止められず（禁止できるのはセキュリティグループ共有・Editor共有・人数上限）、しかも認証必須エージェント限定——<a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/admin-sharing-controls-limits" target="_blank" rel="noopener">Control how agents are shared</a>／<a href="https://learn.microsoft.com/en-us/power-platform/admin/managed-environment-sharing-limits" target="_blank" rel="noopener">Limit sharing in Managed Environments</a></li>
+    <li>Microsoft Q&amp;A上でも、共有仕様とドキュメントの不一致がユーザーから指摘され、Microsoft側担当者が「ドキュメントと実機能の齟齬」を認めて社内照会に回すやり取りが公開されている（＝この領域は仕様・文書とも流動的で、疑義はサポート照会が正道という傍証）——<a href="https://learn.microsoft.com/en-au/answers/questions/2139701/agent-share-function-can-share-with-individuals-as" target="_blank" rel="noopener">Agent Share function can share with individuals as Viewer（Microsoft Q&amp;A）</a></li>
+  </ul>
+  <p>つまり、貴社が既に実施した「組織全体共有を情シス数名に限定」は、<strong>現行製品でできる事前統制の上限まで到達済み</strong>です。残る個別共有は、次章の「事後即応」で実質無効化するのが現実解です。サポート起票済みという対応も正道であり、回答が来るまでの間を次章の運用で埋める、という位置づけになります。</p>
+</section>
+
+<section>
+  <h2 id="s2">2. 即効策：「共有されても使えない」状態を作る検知→ブロック運用</h2>
+  <p>個別共有の「リンク生成」は止められませんが、<strong>共有されたエージェント自体を管理者がブロックすれば、テナント全体でアクセス不能になり、共有リンクは実質無効化</strong>されます。棚卸し済みの現状をベースラインとして、「ベースライン外の新規共有エージェントはデフォルトでブロック」という運用に切り替えれば、「これ以上増やさない」は今日から実現できます。エージェントビルダーには一切触りません。</p>
+
+  <h3>2.1 ブロックの効果（公式裏付け）</h3>
+  <blockquote>
+    Shared Agent management は「個別に共有されたエージェントの可視化」と「エージェントのブロック＝<strong>テナント全体でアクセス不能化（making them inaccessible across the tenant）</strong>」を提供する。対象ロール＝グローバル管理者/グローバル閲覧者/AI管理者/Exchange管理者/Azureアプリケーション管理者。2025年2月ロールアウト済。
+    <span class="src">出典：<a href="https://m365admin.handsontek.net/microsoft-365-admin-center-enhancements-to-integrated-apps-page/" target="_blank" rel="noopener">Microsoft 365 admin center: Enhancements to Integrated apps page（M365 Admin/Message Center転載）</a>／<a href="https://learn.microsoft.com/en-us/microsoft-365/admin/manage/manage-copilot-agents-integrated-apps?view=o365-worldwide" target="_blank" rel="noopener">Manage agents in the Microsoft 365 admin center（Learn）</a></span>
+  </blockquote>
+  <ul>
+    <li>ブロック操作の公式手順：管理センター →「エージェント」→「All agents（Registry）」→ 対象エージェント → <strong>Block</strong>。エージェントビルダー製エージェントは管理者による<strong>削除</strong>も可能——<a href="https://learn.microsoft.com/en-us/microsoft-365/admin/manage/agent-actions?view=o365-worldwide" target="_blank" rel="noopener">Governance and Lifecycle actions for agents（Learn）</a>／国内向け手順解説：<a href="https://m365scripts.com/microsoft365/how-to-block-ai-agents-in-microsoft-365/" target="_blank" rel="noopener">How to Block AI Agents in Microsoft 365（M365 Scripts）</a></li>
+    <li>Agent Registryでは公式にエージェントが4分類され、個人が共有したものは「<strong>Shared by creator（Shared agents）</strong>」として一覧・フィルタ・検索できる——<a href="https://learn.microsoft.com/en-us/microsoft-365/admin/manage/agent-registry?view=o365-worldwide" target="_blank" rel="noopener">Agent Registry（Learn）</a></li>
+  </ul>
+
+  <h3>2.2 検知：新規共有エージェントの発見方法（即日可能な順）</h3>
+  <table>
+    <tr><th style="width:210px;">方法</th><th>内容</th><th style="width:120px;">確度</th></tr>
+    <tr>
+      <td>① Registry の CSVエクスポート差分</td>
+      <td>「All agents > Registry > Export」で全エージェントをCSV出力（Name/Status/Owner/Date created/Publisher Type等30項目超）。棚卸し済みリストとの差分＝新規発生分。フィルタ「Shared by creator」で個人共有のみに絞れる。週次〜日次で機械的に差分比較可能。<br><a href="https://learn.microsoft.com/en-us/microsoft-365/admin/manage/agent-registry?view=o365-worldwide" target="_blank" rel="noopener">Agent Registry &gt; Export to Excel（Learn）</a></td>
+      <td><span class="badge b-green">公式・即日</span></td>
+    </tr>
+    <tr>
+      <td>② Graph API（プレビュー）で一覧取得</td>
+      <td><code>GET /beta/copilot/admin/catalog/packages</code> でテナント全エージェントをプログラム取得（AI Administratorロールで動作。公式に「一括管理・ガバナンス統合の自動化」用途と明記）。<br><a href="https://learn.microsoft.com/en-us/microsoft-365/admin/manage/agent-registry?view=o365-worldwide" target="_blank" rel="noopener">Agent Registry &gt; Microsoft Graph API（Learn）</a>／<a href="https://learn.microsoft.com/en-us/microsoft-365-copilot/extensibility/api/admin-settings/package/overview" target="_blank" rel="noopener">Package Management API overview (preview)</a></td>
+      <td><span class="badge b-green">公式(プレビュー)</span></td>
+    </tr>
+    <tr>
+      <td>③ 「Agents without owners」ダッシュボード</td>
+      <td>退職者由来の所有者なし共有エージェントをワンクリック抽出→ブロック/削除。増殖対策と衛生管理を兼ねる。<br><a href="https://learn.microsoft.com/en-us/microsoft-365/admin/manage/agent-registry?view=o365-worldwide" target="_blank" rel="noopener">Agent Registry &gt; Agents without owners（Learn）</a></td>
+      <td><span class="badge b-green">公式</span></td>
+    </tr>
+    <tr>
+      <td>④ Purview監査ログでの作成・公開イベント検知</td>
+      <td>Copilot Studio系はBotCreate/BotPublish等が監査に記録される。エージェントビルダーの「個別共有実行」を示す専用監査イベントの有無は公式文書で確認できなかった＝<strong>要実機検証</strong>（①②が確実な代替）。</td>
+      <td><span class="badge b-amber">要実機検証</span></td>
+    </tr>
+  </table>
+
+  <h3>2.3 無効化の自動化：Graph API によるブロック（半自動〜自動）</h3>
+  <p>MVP（Vasil Michev氏）による検証記事で、Agent 365 / Package Management API の実用法が公開されています：</p>
+  <blockquote>
+    ・一覧：<code>GET /beta/copilot/admin/catalog/packages</code>（フィルタで <code>type eq 'shared'</code> ＝ユーザー作成の共有エージェントのみ抽出可）<br>
+    ・ブロック/解除：<code>POST /packages/{id}/block</code>／<code>/unblock</code><br>
+    ・所有者再割当：<code>POST /packages/{id}/reassign</code><br>
+    ・必要権限：<code>CopilotPackages.ReadWrite.All</code>（委任）＋ AI Administrator ロール<br>
+    ・<strong>制約：アプリケーション権限は全エンドポイント未対応（＝完全無人自動化は現状不可、委任トークンでの半自動が現実解）</strong>。読み取りにもAgent 365ライセンスが要る旨の指摘、PATCH反映の遅延（UIには反映）も報告あり。
+    <span class="src">出典：<a href="https://michev.info/blog/post/7851/primer-bulk-actions-with-the-agent-365-api" target="_blank" rel="noopener">Primer: bulk actions with the Agent 365 API（Vasil Michev・MVP）</a></span>
+  </blockquote>
+  <ul>
+    <li>コミュニティ製PowerShellツールも存在：管理センターと同じ内部APIを呼んで<strong>エージェントの一覧・ブロック・アンブロック</strong>を行う <a href="https://github.com/dylanstetts/agentManagement" target="_blank" rel="noopener">dylanstetts/agentManagement（GitHub）</a>（※非公開内部API利用のため本番採用は自己責任。仕組みの参考として有用）。</li>
+  </ul>
+  <div class="note"><strong>実装の現実解：</strong>完全自動（無人）はアプリケーション権限未対応のため組めません。現実的には「<strong>週次（リスクが高いなら日次）で①か②により差分検知 → 情シスが承認リストと照合 → リスト外は即ブロック</strong>」の半自動運用です。検知からブロックまでのSLA（例：3営業日）を決めておけば、増殖は実質止まります。</div>
+
+  <h3>2.4 運用フロー例（そのまま採用可能な形）</h3>
+  <table>
+    <tr><th style="width:110px;">頻度</th><th>作業</th><th style="width:200px;">担当・所要</th></tr>
+    <tr><td>初回のみ</td><td>棚卸し済みエージェント一覧を「承認済みベースライン」として確定（Registry CSVをマスタ化）。社内周知：「エージェントの共有は情シス承認制。未承認の共有エージェントは予告なくブロックする」を利用規程/ポータルに1行追加</td><td>情シス・半日</td></tr>
+    <tr><td>週次(推奨は日次)</td><td>Registry CSVエクスポート→ベースラインと差分比較（Excel/PowerShellで機械化可）</td><td>担当1名・10分</td></tr>
+    <tr><td>検知時</td><td>新規「Shared by creator」エージェントを確認→承認リスト外なら Block（必要なら作成者へ定型通知：申請手順の案内）</td><td>担当1名・数分/件</td></tr>
+    <tr><td>月次</td><td>Agents without owners を点検→ブロック/削除 or 上長へ再割当（Agent management rulesの一括再割当も利用可）</td><td>情シス・30分</td></tr>
+  </table>
+  <div class="info"><strong>この運用の利点：</strong>①エージェントビルダー・ライセンスに一切手を付けない（Premium推進と両立）。②「共有リンクは作れるが、承認外は使えない」ため実質的に共有機能を承認制化できる。③Microsoftサポートの回答・将来の機能追加（4章）が来たら、そのままネイティブ機能に置き換えられる。<strong>欠点：</strong>検知からブロックまでのタイムラグ（運用頻度に依存）と、担当者の定常工数。</div>
+</section>
+
+<section>
+  <h2 id="s3">3. 世の中の実運用調査：同じ課題を持つ企業はどうしているか</h2>
+  <p>「個別共有の事前禁止ができない」前提で各社がどう運用しているか、Microsoft社内実践・海外コンサル/ベンダー・コミュニティ・国内情報を横断調査した結果、実運用は次の4パターンに収斂しています。</p>
+
+  <h3>パターン① Microsoft自社：作成は全開放、「放置と過剰共有」を仕組みで統制</h3>
+  <p>Microsoft自身の社内IT（Inside Trackブログ）は「empowerment with accountability（権限委譲と説明責任）」モデルを公言しています。作成・共有の入口は塞がず、以下で統制：</p>
+  <ul>
+    <li>コンテナ単位の秘密度ラベル必須化（「ラベルがなければ削除する」）＋既定は「Private: no guests」</li>
+    <li>共有ワークスペースは<strong>6か月ごとの再アテステーション（棚卸し宣誓）必須、未実施は削除</strong></li>
+    <li>DLPによる自動是正＋違反ファイルは最終更新者に是正責任を割当、放置されればサイトごと検疫</li>
+  </ul>
+  <p class="kicker">出典：<a href="https://www.microsoft.com/insidetrack/blog/how-were-tackling-microsoft-365-copilot-governance-internally-at-microsoft/" target="_blank" rel="noopener">How we're tackling Microsoft 365 Copilot governance internally at Microsoft（Microsoft Inside Track）</a>。示唆：世界最大のM365テナントですら「事前禁止」でなく「既定値＋定期棚卸し＋自動是正」で回している。</p>
+
+  <h3>パターン② 段階ゾーンモデル（tiered governance）：個人→チーム→全社で統制強度を上げる</h3>
+  <p>海外コンサル・ガバナンスベンダーの推奨は一致して「ゾーン制」です：<strong>個人利用（自分のみ）は自由 → チーム共有（個別共有）は届出/軽い審査 → 全社公開は管理者承認必須（組織カタログ経由）</strong>。全社公開の関門は貴社が設定済みの共有制限＋組織カタログ承認フローがネイティブに担い、中間層（個別共有）はポリシー＋監視で統制します。</p>
+  <ul>
+    <li><a href="https://centricconsulting.com/blog/9-best-practices-for-ai-agent-governance-in-microsoft-365/" target="_blank" rel="noopener">9 Best Practices for AI Agent Governance in Microsoft 365（Centric Consulting）</a>——集中レジストリ＋利用監視、階層別ガードレール、ライフサイクルルール（未使用エージェントの自動失効・所有者なしの検出）</li>
+    <li><a href="https://rencore.com/en/blog/5-important-governance-aspects-for-microsoft-copilot" target="_blank" rel="noopener">Implement Microsoft Copilot governance the right way: 8 best practices（Rencore）</a>——「ポリシー文書だけでなくアクセス制御で強制する」「ガバナンスゾーンを明確に定義」</li>
+    <li><a href="https://www.cloudeagle.ai/blogs/how-to-govern-microsoft-copilot" target="_blank" rel="noopener">How to Govern Microsoft Copilot: License Visibility, Agent Sprawl, and What Copilot Studio Misses（CloudEagle）</a>——agent sprawl（エージェント乱立）は事後是正が困難になる前に「可視化→階層モデル→承認ワークフロー」を先に敷けと指摘</li>
+    <li><a href="https://learn.microsoft.com/en-us/agents/adoption-maturity-model/maturity-model-security-governance" target="_blank" rel="noopener">Agentic AI maturity model - AI governance and security（Microsoft Learn）</a>——Microsoft公式の成熟度モデルも同思想（段階的ガバナンス）</li>
+    <li><a href="https://www.2tolead.com/insights/control-who-can-share-copilot-studio-agents" target="_blank" rel="noopener">Are You at Risk? New Copilot Studio Sharing Controls（2toLead）</a>——「信頼できるメーカーだけに全社公開を許可し、他の社員はチーム内で安全に実験させる」＝貴社の現在の設定状態そのものを推奨形として記述</li>
+  </ul>
+  <div class="info"><strong>読み替え：</strong>貴社は既にゾーン制の「上段（全社公開の承認制）」と「可視化（棚卸し）」を達成済みで、世の中の推奨に照らして遅れているのではなく、<strong>残っているのは中間層の運用化（2章の検知→ブロック＋届出ルール1行）だけ</strong>という位置にいます。</div>
+
+  <h3>パターン③ 検知→ブロックの自動化（2章の運用を組織的に実装）</h3>
+  <p>Shared Agent management／Agent Registry／Graph APIを使った「未承認共有エージェントの検出とブロック」は、コミュニティでツール化が進んでいる実務パターンです（<a href="https://github.com/dylanstetts/agentManagement" target="_blank" rel="noopener">agentManagement（GitHub）</a>、<a href="https://michev.info/blog/post/7851/primer-bulk-actions-with-the-agent-365-api" target="_blank" rel="noopener">Michev氏のAPI検証</a>、<a href="https://m365scripts.com/microsoft365/how-to-block-ai-agents-in-microsoft-365/" target="_blank" rel="noopener">M365 Scriptsの手順記事</a>）。ツールが公開・解説されていること自体が、同じ運用を組んでいる組織が相当数あることの傍証です。</p>
+
+  <h3>パターン④ 国内の論調：入口規制よりも「自動統制・可視化」へ</h3>
+  <ul>
+    <li><a href="https://techtarget.itmedia.co.jp/tt/news/2601/09/news02.html" target="_blank" rel="noopener">Copilotで「給与・機密が丸見え」の惨劇 "過剰共有"を封じる「自動統制」の正解（TechTarget Japan）</a>／<a href="https://techtarget.itmedia.co.jp/tt/news/2604/20/news07.html" target="_blank" rel="noopener">社内データが丸見えに？「Copilot」に潜む"過剰共有"のリスクと対策（TechTarget Japan）</a>——国内でも論点は「共有の入口封鎖」ではなく「過剰共有の自動検知・自動統制」に置かれている</li>
+    <li><a href="https://www.microsoft.com/ja-jp/microsoft-365-copilot/copilot-control-system" target="_blank" rel="noopener">Copilot Control System（Microsoft日本語公式）</a>——Microsoftが管理側に提示している公式フレームも「セキュリティ/ガバナンス・管理コントロール・測定」の3本柱で、共有は「管理コントロール（可視化・ブロック・承認）」で扱う整理</li>
+    <li><a href="https://ai-keiei.shift-ai.co.jp/copilot-agent-guide/" target="_blank" rel="noopener">Copilotエージェントとは？仕組み・活用事例・導入ステップ（AI経営総合研究所）</a>——国内解説でも「ストア既製→Agent Builder→Copilot Studio」の段階導入＋各段階のガバナンスという整理が一般的</li>
+  </ul>
+
+  <div class="note"><strong>調査の限界（正直な付記）：</strong>「日本の上場企業◯◯社が個別共有をこう止めた」という固有名詞付きの公開事例は、本調査では発見できませんでした（この種の内部統制運用は対外公表されにくい領域です)。上記は「Microsoft自社実践＋コンサル/ベンダーの推奨＋ツール化の実態」から再構成した実運用像です。固有事例の入手はMicrosoft(FastTrack/アカウントチーム)経由で同業他社事例を依頼するのが最短です。</div>
+</section>
+
+<section>
+  <h2 id="s4">4. 将来展望：Agent 365・ポリシーテンプレート・ロードマップ</h2>
+  <ul>
+    <li><strong>Agent 365（2026-05-01 GA）</strong>：エージェントの「インベントリ・権限・挙動・アクティビティ」を一元管理する管理面（control plane）。今後の統制強化はここに集約される流れ——<a href="https://www.microsoft.com/en-us/microsoft-copilot/blog/copilot-studio/new-and-improved-agent-governance-intelligent-workflows-and-connected-app-experiences/" target="_blank" rel="noopener">What's new in Copilot Studio: April 2026（Microsoft公式ブログ）</a>／<a href="https://theunitegroup.co.uk/2026/06/04/copilot-agents-governance-microsoft-agent-365/" target="_blank" rel="noopener">Microsoft Agent 365: A Governance Starter Pack for Copilot Agents（The Unite Group）</a></li>
+    <li><strong>ポリシーテンプレート（エージェント &gt; 設定 &gt; テンプレート）</strong>：Purview監査/DSPM/ID保護/ライフサイクル等をエージェントに束ねて適用する仕組みだが、<strong>現時点で「共有可否」を制御するポリシーは含まれておらず、新規アクティベーション時のみ適用（既存エージェントには適用不可）</strong>——<a href="https://learn.microsoft.com/en-us/microsoft-agent-365/admin/policy-template" target="_blank" rel="noopener">Policy templates（Microsoft Learn・2026-07-08更新）</a>。つまり現行のテンプレートでも個別共有禁止は実現しない。</li>
+    <li><strong>ロードマップ</strong>：2026-07-02以降、Copilot Studio系の更新はMicrosoft 365 Roadmapに掲載——<a href="https://windowsforum.com/threads/copilot-studio-updates-move-to-microsoft-365-roadmap-july-2-2026.439619/" target="_blank" rel="noopener">Copilot Studio Updates Move to Microsoft 365 Roadmap（Windows Forum）</a>。本調査時点で「個別共有の事前制限」を予告するロードマップ項目は確認できず。<strong>サポートケースで「機能ギャップとしてのDCR（Design Change Request）起票」を明示的に依頼する</strong>ことを推奨（既に起票済みのケースに追記可能）。</li>
+    <li>Power Platform側では「作成権と共有権の分離」を進める管理強化が続いており（<a href="https://learn.microsoft.com/en-us/power-platform/release-plan/2025wave1/power-platform-governance-administration/manage-copilot-security-enhanced-admin-controls" target="_blank" rel="noopener">Enhanced admin controls（リリース計画2025W1）</a>）、方向性としては個別共有への統制拡張が期待できる領域。</li>
+  </ul>
+</section>
+
+<section>
+  <h2 id="s5">5. 推奨する当面の運用（まとめ）</h2>
+  <table>
+    <tr><th style="width:60px;">順序</th><th>アクション</th><th style="width:150px;">効果発現</th></tr>
+    <tr><td>1</td><td>現在の共有設定（情シス数名のみ全社共有可）は<strong>そのまま維持</strong>（世の中の推奨形と一致）</td><td>維持</td></tr>
+    <tr><td>2</td><td>社内規程/ポータルに1行追加：「エージェントの共有は情シス承認制。未承認の共有エージェントは予告なくブロックする」</td><td>即日</td></tr>
+    <tr><td>3</td><td>棚卸し済みリストを「承認済みベースライン」化し、<strong>Registry CSV差分の定期チェック→リスト外を即Block</strong>の運用開始（2.4のフロー）</td><td>即日〜1週間</td></tr>
+    <tr><td>4</td><td>余力があればGraph API（<code>type eq 'shared'</code>フィルタ＋<code>/block</code>）で差分検知〜ブロックを半自動化</td><td>1〜2週間</td></tr>
+    <tr><td>5</td><td>起票済みサポートケースに「個別共有も制御対象とするDCR起票」の明示依頼と、FastTrack/アカウントチーム経由での同業他社運用事例の提供依頼を追記</td><td>回答待ち</td></tr>
+    <tr><td>6</td><td>Agent 365/ロードマップを四半期ごとに確認し、ネイティブ機能が出た時点で運用を置換</td><td>将来</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2 id="s6">6. ソースURL一覧（全件）</h2>
+  <h3>Microsoft公式</h3>
+  <ol>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-365/admin/manage/agent-settings?view=o365-worldwide" target="_blank" rel="noopener">Agent settings in Microsoft 365 admin center（Learn）</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-365/admin/manage/agent-registry?view=o365-worldwide" target="_blank" rel="noopener">Agent Registry in Microsoft 365 admin center（Learn）</a> — Shared by creator分類/Export/所有者なし/Graph API</li>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-365/admin/manage/agent-actions?view=o365-worldwide" target="_blank" rel="noopener">Governance and Lifecycle actions for agents（Learn）</a> — Block/Unblock/Delete/Reassign</li>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-365/admin/manage/manage-copilot-agents-integrated-apps?view=o365-worldwide" target="_blank" rel="noopener">Manage agents in the Microsoft 365 admin center（Learn）</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-365-copilot/extensibility/api/admin-settings/package/overview" target="_blank" rel="noopener">Agent and app Package Management API overview (preview)（Learn）</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-agent-365/admin/policy-template" target="_blank" rel="noopener">Policy templates（Agent 365, Learn）</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/agents/adoption-maturity-model/maturity-model-security-governance" target="_blank" rel="noopener">Agentic AI maturity model - AI governance and security（Learn）</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/admin-sharing-controls-limits" target="_blank" rel="noopener">Control how agents are shared（Copilot Studio, Learn）</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/power-platform/admin/managed-environment-sharing-limits" target="_blank" rel="noopener">Limit sharing in Managed Environments（Learn）</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/power-platform/release-plan/2025wave1/power-platform-governance-administration/manage-copilot-security-enhanced-admin-controls" target="_blank" rel="noopener">Manage Copilot security with enhanced admin controls（リリース計画2025W1）</a></li>
+    <li><a href="https://www.microsoft.com/insidetrack/blog/how-were-tackling-microsoft-365-copilot-governance-internally-at-microsoft/" target="_blank" rel="noopener">How we're tackling Microsoft 365 Copilot governance internally at Microsoft（Inside Track）</a></li>
+    <li><a href="https://www.microsoft.com/en-us/microsoft-copilot/blog/copilot-studio/new-and-improved-agent-governance-intelligent-workflows-and-connected-app-experiences/" target="_blank" rel="noopener">What's new in Copilot Studio: April 2026（公式ブログ）</a></li>
+    <li><a href="https://www.microsoft.com/ja-jp/microsoft-365-copilot/copilot-control-system" target="_blank" rel="noopener">Copilot Control System（日本語公式）</a></li>
+    <li><a href="https://learn.microsoft.com/en-au/answers/questions/2139701/agent-share-function-can-share-with-individuals-as" target="_blank" rel="noopener">Agent Share function can share with individuals as Viewer（Microsoft Q&amp;A）</a></li>
+  </ol>
+  <h3>MVP・コミュニティ・ツール</h3>
+  <ol start="15">
+    <li><a href="https://michev.info/blog/post/7851/primer-bulk-actions-with-the-agent-365-api" target="_blank" rel="noopener">Primer: bulk actions with the Agent 365 API（Vasil Michev）</a></li>
+    <li><a href="https://github.com/dylanstetts/agentManagement" target="_blank" rel="noopener">dylanstetts/agentManagement（GitHub・PowerShellツール）</a></li>
+    <li><a href="https://m365scripts.com/microsoft365/how-to-block-ai-agents-in-microsoft-365/" target="_blank" rel="noopener">How to Block AI Agents in Microsoft 365（M365 Scripts）</a></li>
+    <li><a href="https://m365admin.handsontek.net/microsoft-365-admin-center-enhancements-to-integrated-apps-page/" target="_blank" rel="noopener">Enhancements to Integrated apps page（M365 Admin）</a></li>
+  </ol>
+  <h3>コンサル・ベンダー・メディア</h3>
+  <ol start="19">
+    <li><a href="https://centricconsulting.com/blog/9-best-practices-for-ai-agent-governance-in-microsoft-365/" target="_blank" rel="noopener">9 Best Practices for AI Agent Governance in Microsoft 365（Centric Consulting）</a></li>
+    <li><a href="https://rencore.com/en/blog/5-important-governance-aspects-for-microsoft-copilot" target="_blank" rel="noopener">Implement Microsoft Copilot governance the right way（Rencore）</a></li>
+    <li><a href="https://www.cloudeagle.ai/blogs/how-to-govern-microsoft-copilot" target="_blank" rel="noopener">How to Govern Microsoft Copilot（CloudEagle）</a></li>
+    <li><a href="https://www.2tolead.com/insights/control-who-can-share-copilot-studio-agents" target="_blank" rel="noopener">Are You at Risk? New Copilot Studio Sharing Controls（2toLead）</a></li>
+    <li><a href="https://theunitegroup.co.uk/2026/06/04/copilot-agents-governance-microsoft-agent-365/" target="_blank" rel="noopener">Microsoft Agent 365: A Governance Starter Pack（The Unite Group）</a></li>
+    <li><a href="https://windowsforum.com/threads/copilot-studio-updates-move-to-microsoft-365-roadmap-july-2-2026.439619/" target="_blank" rel="noopener">Copilot Studio Updates Move to Microsoft 365 Roadmap（Windows Forum）</a></li>
+    <li><a href="https://techtarget.itmedia.co.jp/tt/news/2601/09/news02.html" target="_blank" rel="noopener">"過剰共有"を封じる「自動統制」の正解（TechTarget Japan）</a></li>
+    <li><a href="https://techtarget.itmedia.co.jp/tt/news/2604/20/news07.html" target="_blank" rel="noopener">「Copilot」に潜む"過剰共有"のリスクと対策（TechTarget Japan）</a></li>
+    <li><a href="https://ai-keiei.shift-ai.co.jp/copilot-agent-guide/" target="_blank" rel="noopener">Copilotエージェントとは？（AI経営総合研究所）</a></li>
+  </ol>
+</section>
+
+<footer>
+  本報告書は2026年7月25日時点のWeb公開情報に基づく。Graph API（Package Management API）はプレビューであり仕様変更があり得るため、実装前に最新版ドキュメントを確認のこと。
+</footer>
+
+</div>
+</body>
+</html>

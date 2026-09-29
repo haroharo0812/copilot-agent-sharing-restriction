@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Copilotエージェント共有先の日次棚卸し — コマンドライン手順書・調査報告書(2026-07-29)</title>
+<style>
+  :root{
+    --ink:#1a2433; --sub:#5a6b80; --line:#d8e0ea; --bg:#f5f7fa; --card:#ffffff;
+    --navy:#0f3057; --blue:#1565c0; --green:#1b7a43; --amber:#b26a00; --red:#b3261e;
+    --code-bg:#0f1722; --code-ink:#dbe7f5;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:"Yu Gothic UI","Meiryo",sans-serif;color:var(--ink);background:var(--bg);line-height:1.75;}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 20px 80px;}
+  header.top{background:linear-gradient(135deg,#0f3057,#1565c0);color:#fff;border-radius:12px;padding:28px 32px;margin-bottom:28px;}
+  header.top h1{margin:0 0 10px;font-size:24px;line-height:1.5;}
+  header.top .meta{font-size:13px;opacity:.92;}
+  h2{font-size:20px;border-left:6px solid var(--blue);padding-left:12px;margin:48px 0 16px;}
+  h3{font-size:17px;margin:32px 0 10px;color:var(--navy);}
+  h4{font-size:15px;margin:24px 0 8px;color:var(--navy);}
+  p{margin:8px 0;}
+  table{border-collapse:collapse;width:100%;margin:14px 0;background:var(--card);font-size:13.5px;}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top;}
+  th{background:#eaf1f8;font-weight:700;}
+  pre{background:var(--code-bg);color:var(--code-ink);padding:16px 18px;border-radius:8px;overflow-x:auto;font-size:13px;line-height:1.6;font-family:Consolas,"Cascadia Code",monospace;}
+  code{font-family:Consolas,"Cascadia Code",monospace;background:#e8eef5;padding:1px 5px;border-radius:4px;font-size:0.92em;}
+  pre code{background:none;padding:0;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 22px;margin:16px 0;}
+  .badge{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 12px;margin-right:6px;vertical-align:middle;}
+  .b-sure{background:#e3f2e8;color:var(--green);border:1px solid #9fd0b2;}
+  .b-maybe{background:#fdf1de;color:var(--amber);border:1px solid #e8c78a;}
+  .b-none{background:#fdeaea;color:var(--red);border:1px solid #eaa9a5;}
+  .b-info{background:#e5eefb;color:var(--blue);border:1px solid #a9c6ee;}
+  .callout{border-left:5px solid var(--amber);background:#fff8ec;padding:12px 16px;border-radius:0 8px 8px 0;margin:14px 0;font-size:14px;}
+  .callout.red{border-left-color:var(--red);background:#fdf0ef;}
+  .callout.blue{border-left-color:var(--blue);background:#eef4fc;}
+  .toc{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 24px;font-size:14px;}
+  .toc a{color:var(--blue);text-decoration:none;}
+  .toc a:hover{text-decoration:underline;}
+  a.ext{color:var(--blue);word-break:break-all;}
+  .small{font-size:12.5px;color:var(--sub);}
+  .part{background:var(--navy);color:#fff;border-radius:10px;padding:14px 24px;margin:56px 0 8px;font-size:19px;font-weight:700;}
+  ol.step>li{margin:6px 0;}
+  .filetag{display:inline-block;background:#eef3f9;border:1px dashed #9fb6cf;border-radius:6px;padding:1px 10px;font-family:Consolas,monospace;font-size:12.5px;color:var(--navy);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <h1>Copilotエージェント共有先(User/Group)の日次棚卸し<br>コマンドライン手順書・調査報告書</h1>
+  <div class="meta">
+    作成日: 2026-07-29 ｜ 調査対象: Microsoft 365 Copilot Agent Builder 製エージェント / Microsoft Copilot Studio 製エージェント の一覧と共有先アカウント(1対1/1対N)<br>
+    目的: 管理部門によるエージェント共有制限の毎日確認(CSV出力・ログ日付証跡付き)
+  </div>
+</header>
+
+<div class="card">
+  <h3 style="margin-top:0;">結論(手順の存否)</h3>
+  <p><strong>手順は存在する。</strong>ただし1本のコマンドで両方を賄う手段は存在せず、以下の組合せになる。</p>
+  <table>
+    <tr><th>調査対象</th><th>一覧取得</th><th>共有先の実体(User/Group、1対N)</th><th>本書の手順</th><th>確度</th></tr>
+    <tr>
+      <td>Copilot Studio 製エージェント</td>
+      <td>取得可(pac CLI / Dataverse Web API / インベントリ)</td>
+      <td><strong>取得可</strong>(Dataverse Web API <code>RetrieveSharedPrincipalsAndAccess</code>)</td>
+      <td>手順A</td>
+      <td><span class="badge b-sure">確実</span></td>
+    </tr>
+    <tr>
+      <td>Agent Builder 製エージェント</td>
+      <td>取得可(Graph Package Management API / インベントリ)</td>
+      <td><strong>取得可</strong>(Graph <code>copilot/admin/catalog/packages</code> の <code>allowedUsersAndGroups</code>)。<br><strong>ただし Microsoft Agent 365 ライセンスが必須。</strong>ライセンスが無い場合、共有先の実体をコマンドラインで取得する公式手段は現状存在しない(共有「件数」までは手順Cで取得可)</td>
+      <td>手順B(補助: 手順C)</td>
+      <td><span class="badge b-sure">確実</span>(ライセンス条件付き)</td>
+    </tr>
+  </table>
+  <p class="small">存在しないもの(断定): 管理用 PowerShell モジュール(Microsoft.PowerApps.Administration.PowerShell)の bot 用コマンドレット/pac CLI の共有先取得コマンド/Power Platform API の共有先 principal 一覧エンドポイント。詳細は後半の解説を参照。</p>
+</div>
+
+<nav class="toc">
+  <strong>目次</strong>
+  <ol>
+    <li><a href="#p1">前半 ─ 手順書</a>
+      <ol>
+        <li><a href="#s0">手順0 共通の前提条件・事前環境設定(初回のみ)</a></li>
+        <li><a href="#sa">手順A Copilot Studio 製エージェントの共有先一覧CSV(Dataverse Web API)</a></li>
+        <li><a href="#sb">手順B Agent Builder 製を含む全エージェントの共有先一覧CSV(Graph Package Management API)</a></li>
+        <li><a href="#sc">手順C 日次スクリーニング:共有件数・テナント全体共有の検知(Azure Resource Graph)</a></li>
+        <li><a href="#sd">手順D 共有操作の証跡取得(Purview 監査ログ)[可能性レベル]</a></li>
+        <li><a href="#se">手順E その他の可能性レベル手段</a></li>
+        <li><a href="#sf">CSV仕様・ログ日付証跡の共通仕様</a></li>
+      </ol>
+    </li>
+    <li><a href="#p2">後半 ─ 解説</a></li>
+    <li><a href="#p3">出典URL一覧</a></li>
+  </ol>
+</nav>
+
+<!-- =============================================================== -->
+<div class="part" id="p1">前半 ─ 手順書</div>
+<p class="small">凡例: <span class="badge b-sure">確実</span>=公式ドキュメントで裏付けあり ｜ <span class="badge b-maybe">可能性</span>=公式明記なし・コミュニティ情報/未実証 ｜ 各手順内の可能性レベル箇所には個別に付記。</p>
+
+<!-- ---------------- 手順0 ---------------- -->
+<h2 id="s0">手順0 共通の前提条件・事前環境設定(初回のみ)</h2>
+
+<h3>0-1 PowerShell バージョン(方式ごとに異なる。混同不可)</h3>
+<table>
+  <tr><th>手順</th><th>必要な PowerShell</th><th>根拠</th></tr>
+  <tr><td>手順A(Dataverse Web API + Az.Accounts)</td><td><strong>PowerShell 7.4 以上</strong>(pwsh)+ Az モジュール 11.1.0 以上</td><td>公式クイックスタートの前提条件</td></tr>
+  <tr><td>手順B(Microsoft Graph)</td><td><strong>PowerShell 7 推奨</strong>(Windows PowerShell 5.1 でも動作)</td><td>Microsoft Graph PowerShell SDK の対応範囲</td></tr>
+  <tr><td>手順C(Azure Resource Graph)</td><td><strong>PowerShell 7 推奨</strong></td><td>Az.ResourceGraph モジュール</td></tr>
+  <tr><td>手順D(監査ログ)</td><td><strong>PowerShell 7 推奨</strong>(5.1 でも動作)</td><td>ExchangeOnlineManagement v3</td></tr>
+  <tr><td>(参考)Microsoft.PowerApps.Administration.PowerShell を使う場合のみ</td><td><strong>Windows PowerShell 5.1 専用</strong>(.NET Framework 依存のため PowerShell 6 以降では動作しない — 公式明記)</td><td>Power Platform 管理者向け PowerShell 公式ページ</td></tr>
+</table>
+<p>PowerShell 7 の導入(未導入の場合):</p>
+<pre><code>winget install --id Microsoft.PowerShell --source winget
+pwsh -Command '$PSVersionTable.PSVersion'   # 7.4 以上であることを確認</code></pre>
+
+<h3>0-2 必要モジュール・ツールのインストール(PowerShell 7 で実行)</h3>
+<pre><code># 手順A用
+Install-Module Az.Accounts -Scope CurrentUser -Force
+
+# 手順A(環境一覧取得)用: Power Platform CLI(.NET ツール)
+dotnet tool install --global Microsoft.PowerApps.CLI.Tool
+pac help   # 導入確認
+
+# 手順B用
+Install-Module Microsoft.Graph.Authentication -Scope CurrentUser -Force
+
+# 手順C用
+Install-Module Az.ResourceGraph -Scope CurrentUser -Force
+
+# 手順D用
+Install-Module ExchangeOnlineManagement -Scope CurrentUser -Force</code></pre>
+
+<h3>0-3 必要ロール・ライセンス</h3>
+<table>
+  <tr><th>手順</th><th>必要ロール(Entra/環境)</th><th>追加ライセンス</th></tr>
+  <tr><td>手順A</td><td>Power Platform 管理者(環境一覧取得)+ 対象環境の System Administrator セキュリティロール(全レコード読取のため実務上必須)</td><td>不要</td></tr>
+  <tr><td>手順B</td><td>AI administrator または Global administrator + Graph 権限 <code>CopilotPackages.Read.All</code>(初回に同意)</td><td><strong>Microsoft Agent 365 ライセンス必須</strong>(未保有の場合は事前調達が必要)</td></tr>
+  <tr><td>手順C</td><td>Global Reader / Power Platform 管理者 / AI administrator / AI reader のいずれか</td><td>不要</td></tr>
+  <tr><td>手順D</td><td>監査ログ検索ロール(View-Only Audit Logs 等)</td><td>不要(保持180日、E5系で365日)</td></tr>
+</table>
+
+<h3>0-4 出力フォルダの作成(初回のみ)</h3>
+<pre><code>New-Item -ItemType Directory -Force -Path 'C:\CopilotAgentAudit' | Out-Null</code></pre>
+
+<!-- ---------------- 手順A ---------------- -->
+<h2 id="sa">手順A Copilot Studio 製エージェントの共有先一覧CSV(Dataverse Web API)<span class="badge b-sure">確実</span></h2>
+<p>環境ごとの全エージェント(bot)について、共有先 principal(User / グループチーム)を1対Nで1行ずつCSV出力する。チャット利用のアクセス制御グループ(<code>authorizedsecuritygroupids</code>)も併せて出力する。</p>
+
+<h3>A-1 対象環境URLの一覧を取得する(pac CLI)</h3>
+<ol class="step">
+  <li>認証プロファイルを作成する(初回のみ。ブラウザーでサインイン):
+<pre><code>pac auth create</code></pre></li>
+  <li>テナント内の全環境を一覧し、Environment URL を控える(Power Platform 管理者ロールが必要):
+<pre><code>pac admin list</code></pre></li>
+  <li>出力された各環境の URL(例: <code>https://org12345.crm7.dynamics.com</code>)を A-2 のスクリプトの <code>$EnvironmentUrls</code> に転記する。Copilot Studio を利用している全環境(既定環境を含む)を対象にする。</li>
+  <li>(参考)環境ごとのエージェント一覧のみを事前確認する場合:
+<pre><code>pac copilot list --environment &lt;環境ID または 環境URL&gt;</code></pre></li>
+</ol>
+
+<h3>A-2 スクリプトを保存する</h3>
+<p>以下を <span class="filetag">C:\CopilotAgentAudit\Get-CopilotStudioAgentShares.ps1</span> として保存する。</p>
+<pre><code>#Requires -Version 7.4
+# Copilot Studio エージェント共有先 棚卸しスクリプト(Dataverse Web API 方式)
+param(
+  [string]$OutDir = 'C:\CopilotAgentAudit',
+  [string[]]$EnvironmentUrls = @(
+    'https://org00000000.crm7.dynamics.com'   # ← 手順A-1 で取得した環境URLに置換(複数列挙可)
+  )
+)
+
+$RunAt   = Get-Date
+$Stamp   = $RunAt.ToString('yyyyMMdd_HHmmss')
+$LogDate = $RunAt.ToString('yyyy/MM/dd HH:mm:ss')
+New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+Start-Transcript -Path (Join-Path $OutDir "RunLog_CopilotStudio_$Stamp.log")
+
+Import-Module Az.Accounts
+if (-not (Get-AzContext)) { Connect-AzAccount | Out-Null }
+
+$rows = [System.Collections.Generic.List[object]]::new()
+
+foreach ($envUrl in $EnvironmentUrls) {
+  $envUrl = $envUrl.TrimEnd('/')
+  $base   = "$envUrl/api/data/v9.2/"
+
+  # アクセストークン取得(環境URLがリソース)
+  $secureToken = (Get-AzAccessToken -ResourceUrl $envUrl -AsSecureString).Token
+  $token = ConvertFrom-SecureString -SecureString $secureToken -AsPlainText
+  $h = @{
+    'Authorization'    = "Bearer $token"
+    'Accept'           = 'application/json'
+    'OData-MaxVersion' = '4.0'
+    'OData-Version'    = '4.0'
+    'Prefer'           = 'odata.include-annotations="OData.Community.Display.V1.FormattedValue"'
+  }
+
+  # エージェント(bot)一覧
+  $bots = (Invoke-RestMethod -Headers $h -Uri ($base +
+    'bots?$select=botid,name,schemaname,createdon,accesscontrolpolicy,authorizedsecuritygroupids,_ownerid_value')).value
+  Write-Host "[$envUrl] エージェント数: $($bots.Count)"
+
+  foreach ($b in $bots) {
+    $ownerName = $b.'_ownerid_value@OData.Community.Display.V1.FormattedValue'
+    $acpLabel  = $b.'accesscontrolpolicy@OData.Community.Display.V1.FormattedValue'
+    $hasRow = $false
+
+    function New-Row {
+      param($Category,$PKind,$PName,$PId,$Rights)
+      [pscustomobject]@{
+        '取得日時'             = $LogDate
+        '取得方式'             = 'DataverseWebAPI'
+        '環境URL'              = $envUrl
+        'エージェント名'       = $b.name
+        'BotId'                = $b.botid
+        'SchemaName'           = $b.schemaname
+        '作成日'               = $b.createdon
+        '所有者'               = $ownerName
+        'アクセス制御ポリシー' = $acpLabel
+        '共有区分'             = $Category
+        '共有先種別'           = $PKind
+        '共有先名称'           = $PName
+        '共有先ID'             = $PId
+        'アクセス権'           = $Rights
+      }
+    }
+
+    # (1) Dataverse 共有(個別共有)の principal 一覧 ── 1対N で 1 行ずつ
+    $tidUri = $base + "RetrieveSharedPrincipalsAndAccess(Target=@tid)" +
+              "?@tid={'@odata.id':'bots($($b.botid))'}"
+    try   { $pa = (Invoke-RestMethod -Headers $h -Uri $tidUri).PrincipalAccesses }
+    catch { Write-Warning "共有情報取得失敗: $($b.name) : $_" ; $pa = @() }
+
+    foreach ($p in $pa) {
+      $ptype = [string]$p.Principal.'@odata.type'
+      $pid   = $p.Principal.ownerid
+      if (-not $pid) { $pid = $p.Principal.systemuserid }
+      if (-not $pid) { $pid = $p.Principal.teamid }
+      $pKind = $ptype ; $pName = '' ; $pIdOut = [string]$pid
+      try {
+        if ($ptype -like '*systemuser*') {
+          $u = Invoke-RestMethod -Headers $h -Uri ($base + "systemusers($pid)?" +
+               '$select=fullname,internalemailaddress,azureactivedirectoryobjectid')
+          $pKind  = 'User'
+          $pName  = $u.fullname
+          $pIdOut = if ($u.internalemailaddress) { $u.internalemailaddress }
+                    else { [string]$u.azureactivedirectoryobjectid }
+        }
+        elseif ($ptype -like '*team*') {
+          $t = Invoke-RestMethod -Headers $h -Uri ($base + "teams($pid)?" +
+               '$select=name,teamtype,azureactivedirectoryobjectid')
+          $pKind  = 'Group'
+          $pName  = $t.name
+          $pIdOut = if ($t.azureactivedirectoryobjectid) { [string]$t.azureactivedirectoryobjectid }
+                    else { [string]$pid }
+        }
+      } catch { Write-Warning "principal解決失敗: $pid : $_" }
+      $rows.Add((New-Row -Category '個別共有(Dataverse共有)' -PKind $pKind `
+                 -PName $pName -PId $pIdOut -Rights ([string]$p.AccessMask)))
+      $hasRow = $true
+    }
+
+    # (2) チャット利用のアクセス制御グループ(Entra グループ ID・最大20件のカンマ区切り)
+    if ($b.authorizedsecuritygroupids) {
+      foreach ($gid in ($b.authorizedsecuritygroupids -split ',')) {
+        $rows.Add((New-Row -Category 'アクセス制御(グループメンバーシップ)' -PKind 'Group' `
+                   -PName '' -PId $gid.Trim() -Rights 'Chat(利用許可)'))
+        $hasRow = $true
+      }
+    }
+
+    # (3) 共有が 1 件も無いエージェントも証跡として 1 行記録
+    if (-not $hasRow) {
+      $rows.Add((New-Row -Category '共有なし' -PKind '' -PName '' -PId '' -Rights ''))
+    }
+  }
+}
+
+$csv = Join-Path $OutDir "CopilotStudio_AgentShares_$Stamp.csv"
+$rows | Export-Csv -Path $csv -NoTypeInformation -Encoding utf8BOM
+Write-Host "出力: $csv(行数: $($rows.Count))"
+Stop-Transcript</code></pre>
+
+<h3>A-3 実行する</h3>
+<pre><code>pwsh -File C:\CopilotAgentAudit\Get-CopilotStudioAgentShares.ps1</code></pre>
+<ol class="step">
+  <li>初回はブラウザーで管理者アカウントのサインインを行う。</li>
+  <li>完了後、<span class="filetag">C:\CopilotAgentAudit\CopilotStudio_AgentShares_yyyyMMdd_HHmmss.csv</span> と実行ログ <span class="filetag">RunLog_CopilotStudio_yyyyMMdd_HHmmss.log</span> が生成されていることを確認する。</li>
+  <li>CSV を Excel で開き、列「共有区分」「共有先種別」「共有先名称」「共有先ID」で共有状態を確認する(1エージェント×1共有先=1行)。</li>
+</ol>
+
+<div class="callout">
+  <strong>手順Aの適用範囲に関する注記:</strong> Agent Builder 製エージェントのうち既定環境に保存されている旧作成分は、既定環境の URL を <code>$EnvironmentUrls</code> に含めれば bot 一覧には現れる。ただし <strong>(1) 2025年4〜5月以降の新規 Agent Builder エージェントは専用「Microsoft 365 Copilot Chat 環境」に保存されるため対象環境の追加可否が未実証であること、(2) Agent Builder の「リンク共有」が Dataverse 共有として取得できるかは未実証であること</strong>から、Agent Builder 製の共有先取得は手順Bを正とする(詳細は後半の解説5)。<span class="badge b-maybe">可能性</span>
+</div>
+
+<!-- ---------------- 手順B ---------------- -->
+<h2 id="sb">手順B Agent Builder 製を含む全エージェントの共有先一覧CSV(Graph Package Management API)<span class="badge b-sure">確実</span></h2>
+<p>Microsoft Graph の Agent and App Package Management API(v1.0)で、Agent Builder 製・Copilot Studio 製エージェントの一覧と、エージェントごとの共有先 User/Group の ID(1対N)を取得しCSV出力する。</p>
+
+<div class="callout red">
+  <strong>事前調達が必要:</strong> この API の利用には <strong>Microsoft Agent 365 ライセンス</strong>が必要(API 公式ドキュメントに明記)。加えて実行者は <strong>AI administrator または Global administrator</strong> ロールが必要。ライセンス未保有の場合、本手順は実行できない(その場合の代替は手順C+M365管理センターのAgent Registry画面)。
+</div>
+
+<h3>B-1 スクリプトを保存する</h3>
+<p>以下を <span class="filetag">C:\CopilotAgentAudit\Get-AgentPackageShares.ps1</span> として保存する。</p>
+<pre><code>#Requires -Version 7.0
+# Agent Builder / Copilot Studio エージェント共有先 棚卸しスクリプト(Graph Package Management API 方式)
+param([string]$OutDir = 'C:\CopilotAgentAudit')
+
+$RunAt   = Get-Date
+$Stamp   = $RunAt.ToString('yyyyMMdd_HHmmss')
+$LogDate = $RunAt.ToString('yyyy/MM/dd HH:mm:ss')
+New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+Start-Transcript -Path (Join-Path $OutDir "RunLog_AgentPackage_$Stamp.log")
+
+Import-Module Microsoft.Graph.Authentication
+# 初回はスコープ同意画面が表示される(User/Group は共有先の名前解決用)
+Connect-MgGraph -Scopes 'CopilotPackages.Read.All','User.Read.All','Group.Read.All' -NoWelcome
+
+# 1) パッケージ(エージェント)全件取得(ページング対応)
+$pkgs = [System.Collections.Generic.List[object]]::new()
+$uri  = 'https://graph.microsoft.com/v1.0/copilot/admin/catalog/packages'
+do {
+  $r = Invoke-MgGraphRequest -Method GET -Uri $uri -OutputType PSObject
+  foreach ($v in $r.value) { $pkgs.Add($v) }
+  $uri = $r.'@odata.nextLink'
+} while ($uri)
+Write-Host "カタログ内パッケージ総数: $($pkgs.Count)"
+
+# 2) Agent Builder 製 / Copilot Studio 製に絞り込み
+$targets = $pkgs | Where-Object {
+  $_.platform -in @('Microsoft 365 Copilot Agent Builder','Copilot Studio')
+}
+Write-Host "対象エージェント数: $($targets.Count)"
+
+# 共有先 ID → 表示名の解決(ベストエフォート)
+function Resolve-Principal {
+  param($ResourceId, $ResourceType)
+  try {
+    if ($ResourceType -eq 'user') {
+      $u = Invoke-MgGraphRequest -Method GET -OutputType PSObject -Uri `
+        ("https://graph.microsoft.com/v1.0/users/$ResourceId" + '?$select=displayName,userPrincipalName')
+      return @{ Name = $u.displayName; Id = $u.userPrincipalName }
+    }
+    elseif ($ResourceType -eq 'group') {
+      $g = Invoke-MgGraphRequest -Method GET -OutputType PSObject -Uri `
+        ("https://graph.microsoft.com/v1.0/groups/$ResourceId" + '?$select=displayName')
+      return @{ Name = $g.displayName; Id = $ResourceId }
+    }
+  } catch { }
+  return @{ Name = ''; Id = $ResourceId }
+}
+
+$rows = [System.Collections.Generic.List[object]]::new()
+
+foreach ($p in $targets) {
+  # 3) 詳細取得(共有先 allowedUsersAndGroups / 取得済 acquireUsersAndGroups)
+  $d = Invoke-MgGraphRequest -Method GET -OutputType PSObject -Uri `
+       "https://graph.microsoft.com/v1.0/copilot/admin/catalog/packages/$($p.id)"
+
+  function New-Row {
+    param($Category,$PKind,$PName,$PId)
+    [pscustomobject]@{
+      '取得日時'       = $LogDate
+      '取得方式'       = 'GraphPackageAPI'
+      '作成元'         = $p.platform
+      'エージェント名' = $d.displayName
+      'PackageId'      = $p.id
+      '公開範囲(availableTo)' = [string]$d.availableTo
+      '展開範囲(deployedTo)'  = [string]$d.deployedTo
+      '共有区分'       = $Category
+      '共有先種別'     = $PKind
+      '共有先名称'     = $PName
+      '共有先ID'       = $PId
+    }
+  }
+
+  $hasRow = $false
+  foreach ($a in @($d.allowedUsersAndGroups)) {
+    if ($null -eq $a) { continue }
+    $rp = Resolve-Principal -ResourceId $a.resourceId -ResourceType $a.resourceType
+    $rows.Add((New-Row -Category '利用許可(allowedUsersAndGroups)' `
+               -PKind $a.resourceType -PName $rp.Name -PId $rp.Id))
+    $hasRow = $true
+  }
+  foreach ($a in @($d.acquireUsersAndGroups)) {
+    if ($null -eq $a) { continue }
+    $rp = Resolve-Principal -ResourceId $a.resourceId -ResourceType $a.resourceType
+    $rows.Add((New-Row -Category '取得済(acquireUsersAndGroups)' `
+               -PKind $a.resourceType -PName $rp.Name -PId $rp.Id))
+    $hasRow = $true
+  }
+  if (-not $hasRow) {
+    $rows.Add((New-Row -Category '個別共有なし(公開範囲設定のみ)' -PKind '' -PName '' -PId ''))
+  }
+}
+
+$csv = Join-Path $OutDir "AgentPackage_Shares_$Stamp.csv"
+$rows | Export-Csv -Path $csv -NoTypeInformation -Encoding utf8BOM
+Write-Host "出力: $csv(行数: $($rows.Count))"
+Stop-Transcript</code></pre>
+
+<h3>B-2 実行する</h3>
+<pre><code>pwsh -File C:\CopilotAgentAudit\Get-AgentPackageShares.ps1</code></pre>
+<ol class="step">
+  <li>初回は Graph 権限(<code>CopilotPackages.Read.All</code> ほか)の同意画面で「承諾」する。</li>
+  <li>完了後、<span class="filetag">C:\CopilotAgentAudit\AgentPackage_Shares_yyyyMMdd_HHmmss.csv</span> と実行ログを確認する。</li>
+  <li>Excel で開き、「作成元」列で Agent Builder 製(<code>Microsoft 365 Copilot Agent Builder</code>)と Copilot Studio 製を判別し、「共有先種別」(user/group)・「共有先名称」・「共有先ID」で共有状態を確認する(1エージェント×1共有先=1行)。</li>
+</ol>
+<div class="callout">
+  <strong>注記(可能性レベル箇所):</strong> API 定義上、<code>allowedUsersAndGroups</code> は「そのパッケージへのアクセスを現在許可されている user/group」を返すが、<strong>管理者未公開・作成者共有のみのエージェントで共有先が返ることの実測例は未発見</strong>(定義上は返る想定)。導入時に自テナントで1件テスト共有して返却内容を実測確認すること。<span class="badge b-maybe">可能性</span>
+</div>
+
+<!-- ---------------- 手順C ---------------- -->
+<h2 id="sc">手順C 日次スクリーニング:共有件数・テナント全体共有の検知(Azure Resource Graph)<span class="badge b-sure">確実(共有列はプレビュー)</span></h2>
+<p>テナント横断で全エージェント(Copilot Studio 製+Agent Builder 製、下書き含む)の共有「件数」(ユーザー数/グループ数/テナント全体共有フラグ)を毎日取得する。<strong>Global Reader のままで実行可能</strong>。共有先の実体(誰か)は返らない — 件数変動や <code>entireTenant=true</code> を検知したら手順A/Bで深掘りする運用とする。</p>
+
+<h3>C-1 スクリプトを保存する</h3>
+<p>以下を <span class="filetag">C:\CopilotAgentAudit\Get-AgentShareCounts.ps1</span> として保存する。</p>
+<pre><code>#Requires -Version 7.0
+# 全エージェント共有件数 日次スクリーニング(Azure Resource Graph / Power Platform インベントリ)
+param([string]$OutDir = 'C:\CopilotAgentAudit')
+
+$RunAt   = Get-Date
+$Stamp   = $RunAt.ToString('yyyyMMdd_HHmmss')
+$LogDate = $RunAt.ToString('yyyy/MM/dd HH:mm:ss')
+New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+Start-Transcript -Path (Join-Path $OutDir "RunLog_ShareCounts_$Stamp.log")
+
+Import-Module Az.ResourceGraph
+if (-not (Get-AzContext)) { Connect-AzAccount | Out-Null }
+
+$q = @'
+PowerPlatformResources
+| where type == 'microsoft.copilotstudio/agents'
+| project
+    agentName        = tostring(properties.displayName),
+    createdIn        = tostring(properties.createdIn),
+    environmentId    = tostring(properties.environmentId),
+    botId            = tostring(properties.botId),
+    ownerId          = tostring(properties.ownerId),
+    viewerUserCount  = toint(properties.sharedWithViewers.userCount),
+    viewerGroupCount = toint(properties.sharedWithViewers.groupCount),
+    viewerEntireTenant = tobool(properties.sharedWithViewers.entireTenant),
+    editorUserCount  = toint(properties.sharedWithEditors.userCount),
+    editorGroupCount = toint(properties.sharedWithEditors.groupCount)
+'@
+
+$res = Search-AzGraph -Query $q -UseTenantScope -First 1000
+
+$rows = $res | ForEach-Object {
+  [pscustomobject]@{
+    '取得日時'                 = $LogDate
+    '取得方式'                 = 'AzureResourceGraph'
+    'エージェント名'           = $_.agentName
+    '作成元'                   = $_.createdIn        # Copilot Studio / Microsoft 365 Copilot Agent Builder
+    '環境ID'                   = $_.environmentId
+    'BotId'                    = $_.botId
+    '所有者ID'                 = $_.ownerId
+    '閲覧共有_ユーザー数'      = $_.viewerUserCount
+    '閲覧共有_グループ数'      = $_.viewerGroupCount
+    '閲覧共有_テナント全体'    = $_.viewerEntireTenant
+    '編集共有_ユーザー数'      = $_.editorUserCount
+    '編集共有_グループ数'      = $_.editorGroupCount
+  }
+}
+
+$csv = Join-Path $OutDir "AgentShareCounts_$Stamp.csv"
+$rows | Export-Csv -Path $csv -NoTypeInformation -Encoding utf8BOM
+Write-Host "出力: $csv(行数: @($rows).Count)"
+
+# テナント全体共有の即時警告
+$alert = $rows | Where-Object { $_.'閲覧共有_テナント全体' -eq $true }
+if ($alert) { Write-Warning "テナント全体共有のエージェントあり: $($alert.'エージェント名' -join ', ')" }
+
+Stop-Transcript</code></pre>
+
+<h3>C-2 実行する</h3>
+<pre><code>pwsh -File C:\CopilotAgentAudit\Get-AgentShareCounts.ps1</code></pre>
+<ol class="step">
+  <li>完了後、<span class="filetag">AgentShareCounts_yyyyMMdd_HHmmss.csv</span> を確認する。前日CSVとの件数差分、および「閲覧共有_テナント全体」列= TRUE の行を確認する。</li>
+  <li>件数変動があったエージェントは、作成元が Copilot Studio なら手順A、Agent Builder なら手順Bで共有先の実体を特定する。</li>
+</ol>
+<p class="small">注記: <code>PowerPlatformResources</code> テーブルの Azure Resource Graph 提供は公式。<code>Search-AzGraph</code>(公式モジュール)からの照会構文は公式ドキュメントに直接の実行例が無い(ポータルの Resource Graph Explorer での KQL 例が公式)。エラー時は同じ KQL を Azure ポータルの Resource Graph Explorer で実行して切り分けること。<span class="badge b-maybe">構文のみ可能性</span></p>
+
+<!-- ---------------- 手順D ---------------- -->
+<h2 id="sd">手順D 共有操作の証跡取得(Purview 監査ログ)<span class="badge b-maybe">可能性</span></h2>
+<p>「いつ・誰が・どのエージェントを共有したか」のイベント証跡を日次で取得する。共有先の完全な棚卸しには使えない(後半の解説7のとおり記録欠落の実績があるため、手順A〜Cの補完と位置付ける)。</p>
+<ol class="step">
+  <li>スクリプトを <span class="filetag">C:\CopilotAgentAudit\Get-AgentShareAuditLog.ps1</span> として保存する:
+<pre><code>#Requires -Version 7.0
+param([string]$OutDir = 'C:\CopilotAgentAudit')
+
+$RunAt   = Get-Date
+$Stamp   = $RunAt.ToString('yyyyMMdd_HHmmss')
+New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+Start-Transcript -Path (Join-Path $OutDir "RunLog_AuditShare_$Stamp.log")
+
+Import-Module ExchangeOnlineManagement
+Connect-ExchangeOnline -ShowBanner:$false
+
+# 前日分の共有・作成イベント(Operation 名は Copilot Studio 公式監査一覧に記載)
+$r = Search-UnifiedAuditLog `
+      -StartDate (Get-Date).Date.AddDays(-1) `
+      -EndDate   (Get-Date).Date `
+      -Operations 'BotUpdateOperation-BotShare','BotCreate','BotDelete' `
+      -ResultSize 5000 -SessionCommand ReturnLargeSet
+
+$rows = $r | ForEach-Object {
+  $a = $_.AuditData | ConvertFrom-Json
+  [pscustomobject]@{
+    'イベント日時(UTC)' = $_.CreationDate
+    '操作'              = $_.Operations
+    '実行ユーザー'      = $_.UserIds
+    'BotId'             = $a.BotId
+    'BotSchemaName'     = $a.BotSchemaName
+    '詳細(BotUpdateDetails)' = ($a.BotUpdateDetails | ConvertTo-Json -Compress -Depth 5)
+    'AuditData全文'     = $_.AuditData
+  }
+}
+
+$csv = Join-Path $OutDir "AgentShareAuditLog_$Stamp.csv"
+$rows | Export-Csv -Path $csv -NoTypeInformation -Encoding utf8BOM
+Write-Host "出力: $csv(件数: @($rows).Count)"
+Disconnect-ExchangeOnline -Confirm:$false
+Stop-Transcript</code></pre></li>
+  <li>実行する:
+<pre><code>pwsh -File C:\CopilotAgentAudit\Get-AgentShareAuditLog.ps1</code></pre></li>
+  <li>「操作」列= <code>BotUpdateOperation-BotShare</code> の行が共有操作。BotId を手順A/BのCSVと突合する。</li>
+</ol>
+<p class="small">可能性レベルの理由: Operation 名 <code>BotUpdateOperation-BotShare</code> 自体は公式監査イベント一覧に記載(確実)だが、(1) <code>Search-UnifiedAuditLog</code> とこの Operation の組合せ実行例は公式に無い、(2) 共有先ユーザー/グループIDがレコードに含まれるかは非公開、(3) 共有系イベントの記録欠落が第三者調査で報告されている(解説7)、(4) Agent Builder 発の共有で発火するかは明記なし。</p>
+
+<!-- ---------------- 手順E ---------------- -->
+<h2 id="se">手順E その他の可能性レベル手段<span class="badge b-maybe">可能性</span></h2>
+
+<h3>E-1 MicrosoftTeams モジュール(組織カタログに「公開」されたエージェントの可用性)</h3>
+<p>管理者承認を経て組織カタログに公開(Published)されたエージェントは Teams アプリとして扱われるため、以下でアプリ単位の割当先 User/Group GUID が取得できる可能性が高い。<strong>作成者が個別共有しただけ(Shared by creator)のエージェントが対象に含まれる公式記載は無い(未確認)。</strong></p>
+<pre><code># MicrosoftTeams モジュール(PowerShell 7 推奨)/ Teams 管理者以上
+Connect-MicrosoftTeams
+Get-AllM365TeamsApps | Where-Object { $_.AvailableTo.AssignmentType -eq 'UsersandGroups' }
+Get-M365TeamsApp -Id &lt;AppId&gt; | Select-Object -ExpandProperty AvailableTo   # Users / Groups の GUID リスト</code></pre>
+
+<h3>E-2 Agent Builder 製エージェントへの Dataverse 方式(手順A)の適用</h3>
+<p>新規 Agent Builder エージェントの保存先「Microsoft 365 Copilot Chat 環境」の Dataverse へ管理者が Web API 接続できるか、また Agent Builder のリンク共有が Dataverse 共有レコードとして取得できるかは、<strong>公式・コミュニティとも実証情報が無い(未実証)</strong>。実施する場合は <code>pac admin list</code> で当該環境の URL が表示されるかをまず確認し、表示されれば手順Aの <code>$EnvironmentUrls</code> に追加して試験する。返却が空でも「共有が無い」ことの証明にはならない点に注意。</p>
+
+<!-- ---------------- 手順F(共通仕様) ---------------- -->
+<h2 id="sf">CSV仕様・ログ日付証跡の共通仕様</h2>
+<table>
+  <tr><th>項目</th><th>仕様</th></tr>
+  <tr><td>文字コード</td><td>UTF-8(BOM付き)= <code>Export-Csv -Encoding utf8BOM</code>。Excel でダブルクリックで開いても日本語が文字化けしない</td></tr>
+  <tr><td>行の粒度</td><td><strong>1エージェント × 1共有先 = 1行</strong>(1対Nの共有はN行に展開)。共有ゼロのエージェントも「共有区分=共有なし」で1行記録し、棚卸しの全数性を担保</td></tr>
+  <tr><td>ログ日付の証跡</td><td>三重で記録: ① 全行の先頭列「取得日時」(yyyy/MM/dd HH:mm:ss) ② ファイル名のタイムスタンプ(yyyyMMdd_HHmmss) ③ <code>Start-Transcript</code> による実行ログ(.log)を CSV と同フォルダに保存</td></tr>
+  <tr><td>ファイル命名</td><td><code>CopilotStudio_AgentShares_*.csv</code>(手順A)/ <code>AgentPackage_Shares_*.csv</code>(手順B)/ <code>AgentShareCounts_*.csv</code>(手順C)/ <code>AgentShareAuditLog_*.csv</code>(手順D)</td></tr>
+  <tr><td>保存先</td><td><code>C:\CopilotAgentAudit</code>(日次実行で蓄積し、日付間比較に使用)</td></tr>
+  <tr><td>日次運用の推奨</td><td>毎日: 手順C(軽量・Global Reader可)→ 変動検知時のみ手順A/Bで実体特定。週次または月次: 手順A/Bの全量取得</td></tr>
+</table>
+
+<!-- =============================================================== -->
+<div class="part" id="p2">後半 ─ 解説</div>
+
+<h2>1. 調査結果の全体像 — なぜ手順が2系統に分かれるか</h2>
+<p>Copilot Studio 製と Agent Builder 製のエージェントは、いずれも実体は Power Platform 環境内の Dataverse「bot」レコードだが、<strong>共有(誰が使えるか)の管理面が異なる</strong>。Copilot Studio 製の共有は Dataverse のレコード共有機構(共同作成者には Bot Contributor + Environment Maker ロール付与、閲覧者は ChatBotReaders 権限)で実装されており、Dataverse Web API の <code>RetrieveSharedPrincipalsAndAccess</code> 関数で principal(User/チーム)を列挙できる。これは bot テーブルの公式リファレンスに同関数が対応メッセージとして明記されていることが根拠となる。</p>
+<p>一方、Agent Builder 製の「特定ユーザー/グループと共有」「組織内の全員(リンク)」は Microsoft 365 側の配布機構で管理され、その共有情報がどこに保存されるかを明示する公式ドキュメントは存在しない。管理者向けの取得口として2026年5月に公開された Microsoft Graph の <strong>Agent and App Package Management API</strong>(<code>GET /copilot/admin/catalog/packages</code>)が、エージェントごとの <code>allowedUsersAndGroups</code>(resourceId + resourceType=user/group)を返す唯一の公式手段である。ゆえに「Copilot Studio 製=手順A(Dataverse)」「Agent Builder 製=手順B(Graph)」という2系統になる。</p>
+
+<h2>2. 「存在しない」と断定できるもの</h2>
+<table>
+  <tr><th>手段</th><th>判定</th><th>根拠</th></tr>
+  <tr><td><code>Get-AdminPowerVirtualAgentsBot</code> 等、Microsoft.PowerApps.Administration.PowerShell の bot 用コマンドレット</td><td><span class="badge b-none">存在しない</span></td><td>モジュール公式リファレンスの全コマンドレット一覧に bot/chatbot/Copilot Studio 対象のものが皆無。Role assignment 系はキャンバスアプリ・接続・コネクタ・フロー用のみ</td></tr>
+  <tr><td>pac CLI の共有先取得コマンド</td><td><span class="badge b-none">存在しない</span></td><td><code>pac copilot</code> の全サブコマンド(clone/create/delete/extract-template/…/list/publish/quarantine/status 等)に share・permission 系が無い(2026-02版リファレンスで確認)</td></tr>
+  <tr><td>Power Platform API(api.powerplatform.com)の共有先 principal 一覧エンドポイント</td><td><span class="badge b-none">存在しない</span></td><td>copilotstudio 名前空間の公開操作は検疫(quarantine)・削除・所有者再割当・評価のみ。インベントリ(resourcequery)は共有「件数」まで</td></tr>
+</table>
+<p>したがって「管理用 PowerShell の1コマンドで共有先一覧を出す」手段は両対象とも存在せず、REST API(Dataverse / Graph)を PowerShell から呼ぶ構成が必須となる。</p>
+
+<h2>3. 手順A(Dataverse Web API)の解説</h2>
+<ul>
+  <li><strong>bots エンティティ:</strong> 論理名 <code>bot</code>、エンティティセット名 <code>bots</code>、主キー <code>botid</code>、所有形態 UserOwned。公式テーブルリファレンスに <code>GrantAccess / ModifyAccess / RevokeAccess / RetrievePrincipalAccess / RetrieveSharedPrincipalsAndAccess</code> が対応メッセージとして明記されており、bot の共有が Dataverse レコード共有(PrincipalObjectAccess)であることの公式根拠となる。</li>
+  <li><strong>RetrieveSharedPrincipalsAndAccess:</strong> 返却の <code>PrincipalAccesses</code> は「Principal(<code>#Microsoft.Dynamics.CRM.systemuser</code> または <code>#Microsoft.Dynamics.CRM.team</code>)+ AccessMask(ReadAccess, WriteAccess 等)」の配列。<strong>Entra グループへの共有は Dataverse の「グループチーム」(team テーブル、<code>azureactivedirectoryobjectid</code> 列に Entra グループの ObjectId)として現れる</strong>ため、スクリプトでは team を teams エンティティに逆引きして Entra グループ ID を出力している。この「グループ共有=グループチーム」の対応は Dataverse の一般仕様+広く確認されている動作だが、Copilot Studio について一文で明言した公式記述は無い(この対応付けのみ可能性レベル)。</li>
+  <li><strong>accesscontrolpolicy / authorizedsecuritygroupids:</strong> 共有(誰が編集・利用できるか)とは別軸で、チャット利用可否のアクセス制御ポリシー(0=Any/2=Group membership 等)と、許可 Entra グループ ID(最大20件・カンマ区切り)が bot 列に保存される。共有棚卸しでは見落としやすいため手順Aで併せて出力している。</li>
+  <li><strong>認証:</strong> 公式クイックスタート(PowerShell 7.4+ / Az 11.1.0+)のとおり <code>Get-AzAccessToken -ResourceUrl(環境URL)-AsSecureString</code> で取得。アプリ登録は不要(Azure PowerShell の既定パブリッククライアントを使用)。</li>
+  <li><strong>権限:</strong> 環境内の全 bot を漏れなく列挙するには対象環境の System Administrator セキュリティロールが実務上の前提(全レコード読取)。最小特権の厳密な必要特権一覧を示す公式ページは見つからなかった(この点のみ可能性レベル)。</li>
+  <li><strong>環境一覧:</strong> <code>pac admin list</code>(公式・Power Platform 管理者)で全環境と URL を取得できる。Windows PowerShell 5.1 系の <code>Get-AdminPowerAppEnvironment</code> でも環境列挙は可能だが、Dataverse URL の取り出しに使う <code>Internal.properties.linkedEnvironmentMetadata.instanceUrl</code> パスは公式リファレンス未記載(可能性レベル)のため、本手順書では pac CLI を採用した。</li>
+</ul>
+
+<h2>4. 手順B(Graph Package Management API)の解説</h2>
+<ul>
+  <li>2026年5月公開の <strong>Agent and App Package Management API</strong>(Message Center RM502875 / MC1173195)。M365 管理センターの「Agent Registry」画面に相当する情報の API 版で、v1.0 に一覧(List)と詳細(Get)が掲載されている(更新・ブロック・再割当はプレビュー)。</li>
+  <li><strong>platform フィルタ:</strong> <code>'Microsoft 365 Copilot Agent Builder'</code> と <code>'Copilot Studio'</code> の値が公式に定義されており、作成元での絞り込みが可能。つまり手順Bは Agent Builder 製だけでなく Copilot Studio 製の M365 側公開状態の確認にも使える。</li>
+  <li><strong>共有先:</strong> 詳細リソース <code>copilotPackageDetail</code> の <code>allowedUsersAndGroups</code>(現在アクセス許可されている user/group)と <code>acquireUsersAndGroups</code>(取得・インストール済みの user/group)が <code>packageAccessEntity</code>(resourceId + resourceType)のコレクションで、公式応答例にも user/group の混在例が明示されている。これが「Agent Builder 製エージェントの共有先の実体」を返す唯一の公式手段。</li>
+  <li><strong>制約:</strong> Graph 権限 <code>CopilotPackages.Read.All</code>+AI administrator/Global administrator ロール+<strong>Microsoft Agent 365 ライセンス必須</strong>(全 API ページに明記)。GCC/DoD/21Vianet 非対応。専用 PowerShell コマンドレットは未提供のため <code>Invoke-MgGraphRequest</code> で呼び出す。Microsoft 公式のサンプル実装(copilot-agent-inventory-samples)も同 API を使用している。</li>
+  <li><strong>残る未確認点:</strong> 管理者未公開(作成者共有のみ)のエージェントに対して <code>allowedUsersAndGroups</code> が共有先を返すことの実測例が見つからなかった(API の定義上は返る想定)。導入時にテスト共有で実測確認することを手順B内に明記した。</li>
+</ul>
+
+<h2>5. Agent Builder 製の保存先変更と手順Aが「正」にならない理由</h2>
+<ul>
+  <li>Agent Builder(Copilot Studio lite)は Copilot Studio 基盤で処理され、構成は Power Platform 環境に保存される(公式)。インベントリのスキーマにも <code>createdIn = 'Microsoft 365 Copilot Agent Builder'</code>、<code>environmentId</code>、<code>botId</code> があり、Agent Builder 製も Dataverse の bot として存在することが裏付けられる。</li>
+  <li>ただし<strong>2025年4〜5月(MC1045175 / MC1064258)以降、新規 Agent Builder エージェントは既定環境ではなく専用の「Microsoft 365 Copilot Chat 環境」に自動作成される</strong>(コミュニティ情報)。「既定環境の Dataverse を見れば全部ある」という従来前提は成立しない。</li>
+  <li>さらに、Agent Builder のリンク共有・個別共有が Dataverse の共有レコード(POA)として保存されるという公式・コミュニティの実証は無い。公式ガイダンス実装の Copilot Studio Kit「Agent Inventory」も bot/botcomponent から多数の属性を収集するが<strong>共有先情報は収集項目に含まれていない</strong>ことが状況証拠となる。よって Agent Builder 製の共有先は手順B(Graph)を正とし、Dataverse 方式の適用は手順E-2(未実証)に格下げした。</li>
+</ul>
+
+<h2>6. 手順C(インベントリ)の解説</h2>
+<ul>
+  <li>Power Platform インベントリは PPAC(Manage &gt; Copilot Studio / Inventory)の裏側データで、<strong>Copilot Studio 製と Agent Builder 製の全エージェント(下書き含む)</strong>を対象とすることが公式に明記されている。プログラムアクセスは ① Power Platform API の <code>resourcequery</code>(POST /resourcequery/resources/query)② Azure Resource Graph(<code>PowerPlatformResources</code> テーブルへの KQL)③ Power Platform for Admins V2 コネクタ、の3系統。</li>
+  <li>共有情報は <code>sharedWithViewers</code>(userCount/groupCount/entireTenant)と <code>sharedWithEditors</code>(userCount/groupCount)の<strong>件数のみ(プレビュー)</strong>で、principal の実体は含まれない。<code>entireTenant</code> は「maker がテナント全体共有を試みたら true」となるため、共有制限逸脱の検知フラグとして日次監視に適する。</li>
+  <li>必要ロールに <strong>Global Reader</strong> が含まれる(貴環境の現行権限で追加申請なしに実行できる唯一の方式)。制限: クラシックボット(V1)は対象外、GCC 等ソブリンクラウド非対応。</li>
+  <li>手順書では認証セットアップが最も軽い Azure Resource Graph(Az.ResourceGraph の <code>Search-AzGraph</code>)を採用した。Power Platform API 直叩きはアプリ登録等のセットアップが別途必要(公式 getting-started 参照)。</li>
+</ul>
+
+<h2>7. 手順D(監査ログ)の解説と信頼性の限界</h2>
+<ul>
+  <li>Copilot Studio の管理アクティビティは Purview に既定で記録され(無効化不可)、共有操作は Operation 名 <strong><code>BotUpdateOperation-BotShare</code></strong>(「Sharing of an agent to other users in Copilot Studio」)として記録される(公式)。レコードには <code>BotId / BotSchemaName / BotUpdateDetails</code> 等の固有フィールドが付く。</li>
+  <li>ただし第三者調査(Datadog Security Labs)で、共有系イベントが記録されない不具合期間が確認され(2025年9〜10月に MSRC 経由で修正)、修正後も一部イベントの記録が不安定との報告(2026年3月時点)がある。<strong>監査ログは「共有の全数棚卸し」の代替にはならず、あくまで操作証跡の補完</strong>と位置付けるべきである。</li>
+  <li>2025年11月以降、M365 管理センター側でのエージェント管理操作は RecordType <code>AgentAdminActivity</code> / <code>AgentSettingsAdminActivity</code>(Workload=M365AdminCenter)で記録される。管理者側操作の証跡が必要になった場合は Operations 検索条件に追加するとよい。</li>
+</ul>
+
+<h2>8. 未確認事項(明示)</h2>
+<ol>
+  <li>Graph Package API の <code>allowedUsersAndGroups</code> が「作成者共有のみ・管理者未公開」のエージェントでも共有先を返すかの実機挙動(定義上は返る想定・実測例未発見)。</li>
+  <li>Microsoft 365 Copilot Chat 環境の Dataverse へ管理者が Web API 接続できるか、Agent Builder の共有が Dataverse 共有レコードとして格納されているか。</li>
+  <li><code>BotUpdateOperation-BotShare</code> が Agent Builder 発の共有でも発火するか、監査レコードに共有先ユーザー/グループ ID が含まれるか。</li>
+  <li><code>Get-M365TeamsApp</code> が Agent Builder の作成者共有エージェントを返すか(組織公開済みエージェントには返る可能性が高い)。</li>
+  <li>Copilot Studio の共有取得に必要な最小特権(System Administrator 未満のカスタムロール)の公式定義。</li>
+</ol>
+
+<!-- =============================================================== -->
+<div class="part" id="p3">出典URL一覧</div>
+
+<h3>手順A関連(Dataverse Web API / pac CLI / 管理モジュール)</h3>
+<ul class="small">
+  <li>bot(Copilot)テーブル リファレンス(対応メッセージに RetrieveSharedPrincipalsAndAccess 明記): <a class="ext" href="https://learn.microsoft.com/en-us/power-apps/developer/data-platform/reference/entities/bot" target="_blank" rel="noopener">learn.microsoft.com/en-us/power-apps/developer/data-platform/reference/entities/bot</a></li>
+  <li>RetrieveSharedPrincipalsAndAccess 関数: <a class="ext" href="https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/reference/retrievesharedprincipalsandaccess" target="_blank" rel="noopener">learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/reference/retrievesharedprincipalsandaccess</a></li>
+  <li>同レスポンス / PrincipalAccess 型: <a class="ext" href="https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/reference/retrievesharedprincipalsandaccessresponse" target="_blank" rel="noopener">…/retrievesharedprincipalsandaccessresponse</a> / <a class="ext" href="https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/reference/principalaccess" target="_blank" rel="noopener">…/principalaccess</a></li>
+  <li>共有 principal 取得のリクエスト/レスポンス公式実例: <a class="ext" href="https://learn.microsoft.com/en-us/power-apps/developer/data-platform/security-access-coding" target="_blank" rel="noopener">learn.microsoft.com/en-us/power-apps/developer/data-platform/security-access-coding</a></li>
+  <li>PowerShell + Web API 公式クイックスタート(PowerShell 7.4+ / Az 11.1.0+): <a class="ext" href="https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/quick-start-ps" target="_blank" rel="noopener">learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/quick-start-ps</a> / <a class="ext" href="https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/use-ps-and-vscode-web-api" target="_blank" rel="noopener">…/use-ps-and-vscode-web-api</a></li>
+  <li>Copilot Studio エージェントの共有の仕組み(ロール): <a class="ext" href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/admin-share-bots" target="_blank" rel="noopener">learn.microsoft.com/en-us/microsoft-copilot-studio/admin-share-bots</a></li>
+  <li>グループチーム(Entra グループ⇔Dataverse team)の管理: <a class="ext" href="https://learn.microsoft.com/en-us/power-platform/admin/manage-group-teams" target="_blank" rel="noopener">learn.microsoft.com/en-us/power-platform/admin/manage-group-teams</a> / team テーブル: <a class="ext" href="https://learn.microsoft.com/en-us/power-apps/developer/data-platform/reference/entities/team" target="_blank" rel="noopener">…/reference/entities/team</a></li>
+  <li>pac copilot コマンド リファレンス(list ほか全コマンド): <a class="ext" href="https://learn.microsoft.com/en-us/power-platform/developer/cli/reference/copilot" target="_blank" rel="noopener">learn.microsoft.com/en-us/power-platform/developer/cli/reference/copilot</a></li>
+  <li>Power Platform 管理者向け PowerShell(Windows PowerShell 5.x 要件・PS6+非対応の明記): <a class="ext" href="https://learn.microsoft.com/en-us/power-platform/admin/powerapps-powershell" target="_blank" rel="noopener">learn.microsoft.com/en-us/power-platform/admin/powerapps-powershell</a></li>
+  <li>Get-AzAccessToken: <a class="ext" href="https://learn.microsoft.com/en-us/powershell/module/az.accounts/get-azaccesstoken" target="_blank" rel="noopener">learn.microsoft.com/en-us/powershell/module/az.accounts/get-azaccesstoken</a></li>
+</ul>
+
+<h3>手順B関連(Graph Package Management API)</h3>
+<ul class="small">
+  <li>API 概要(権限・ロール・Agent 365 ライセンス要件): <a class="ext" href="https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/api/admin-settings/package/overview" target="_blank" rel="noopener">learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/api/admin-settings/package/overview</a></li>
+  <li>パッケージ一覧(platform フィルタ): <a class="ext" href="https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/api/admin-settings/package/copilotpackages-list" target="_blank" rel="noopener">…/copilotpackages-list</a></li>
+  <li>パッケージ詳細 Get(allowedUsersAndGroups 応答例): <a class="ext" href="https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/api/admin-settings/package/copilotpackagedetail-get" target="_blank" rel="noopener">…/copilotpackagedetail-get</a></li>
+  <li>copilotPackageDetail / packageAccessEntity リソース定義: <a class="ext" href="https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/api/admin-settings/package/resources/copilotpackagedetail" target="_blank" rel="noopener">…/resources/copilotpackagedetail</a> / <a class="ext" href="https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/api/admin-settings/package/resources/packageaccessentity" target="_blank" rel="noopener">…/resources/packageaccessentity</a></li>
+  <li>Agent 365 と Graph API の位置づけ: <a class="ext" href="https://learn.microsoft.com/en-us/microsoft-agent-365/admin/graph-api" target="_blank" rel="noopener">learn.microsoft.com/en-us/microsoft-agent-365/admin/graph-api</a></li>
+  <li>Agent Registry(M365 管理センター): <a class="ext" href="https://learn.microsoft.com/en-us/microsoft-365/admin/manage/agent-registry" target="_blank" rel="noopener">learn.microsoft.com/en-us/microsoft-365/admin/manage/agent-registry</a> / エージェント管理(統合アプリ): <a class="ext" href="https://learn.microsoft.com/en-us/microsoft-365/admin/manage/manage-copilot-agents-integrated-apps" target="_blank" rel="noopener">…/manage-copilot-agents-integrated-apps</a></li>
+  <li>Microsoft 公式サンプル実装: <a class="ext" href="https://github.com/microsoft/copilot-agent-inventory-samples" target="_blank" rel="noopener">github.com/microsoft/copilot-agent-inventory-samples</a></li>
+  <li>Message Center(API 公開告知): <a class="ext" href="https://mc.merill.net/message/RM502875" target="_blank" rel="noopener">mc.merill.net/message/RM502875</a> / <a class="ext" href="https://mc.merill.net/message/MC1173195" target="_blank" rel="noopener">mc.merill.net/message/MC1173195</a></li>
+</ul>
+
+<h3>手順C関連(インベントリ)</h3>
+<ul class="small">
+  <li>Power Platform インベントリ(対象範囲・ロール・アクセス3系統): <a class="ext" href="https://learn.microsoft.com/en-us/power-platform/admin/power-platform-inventory" target="_blank" rel="noopener">learn.microsoft.com/en-us/power-platform/admin/power-platform-inventory</a></li>
+  <li>エージェント インベントリ(sharedWithViewers/Editors スキーマ・createdIn): <a class="ext" href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/admin-agent-inventory" target="_blank" rel="noopener">learn.microsoft.com/en-us/microsoft-copilot-studio/admin-agent-inventory</a></li>
+  <li>Inventory API(resourcequery): <a class="ext" href="https://learn.microsoft.com/en-us/power-platform/admin/inventory-api" target="_blank" rel="noopener">learn.microsoft.com/en-us/power-platform/admin/inventory-api</a> / KQL サンプル: <a class="ext" href="https://learn.microsoft.com/en-us/power-platform/admin/inventory-sample-queries" target="_blank" rel="noopener">…/inventory-sample-queries</a></li>
+  <li>Power Platform API 利用開始(アプリ登録): <a class="ext" href="https://learn.microsoft.com/en-us/power-platform/admin/powerplatform-api-getting-started" target="_blank" rel="noopener">learn.microsoft.com/en-us/power-platform/admin/powerplatform-api-getting-started</a></li>
+</ul>
+
+<h3>手順D・E関連(監査・Teams モジュール・保存先変更)</h3>
+<ul class="small">
+  <li>Copilot Studio 監査ログ(BotUpdateOperation-BotShare 等の公式一覧): <a class="ext" href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/admin-logging-copilot-studio" target="_blank" rel="noopener">learn.microsoft.com/en-us/microsoft-copilot-studio/admin-logging-copilot-studio</a> / Purview 側: <a class="ext" href="https://learn.microsoft.com/en-us/purview/ai-copilot-studio" target="_blank" rel="noopener">learn.microsoft.com/en-us/purview/ai-copilot-studio</a> / <a class="ext" href="https://learn.microsoft.com/en-us/purview/audit-copilot" target="_blank" rel="noopener">…/audit-copilot</a></li>
+  <li>共有イベント記録欠落の第三者調査(Datadog Security Labs): <a class="ext" href="https://securitylabs.datadoghq.com/articles/copilot-studio-logging-gaps/" target="_blank" rel="noopener">securitylabs.datadoghq.com/articles/copilot-studio-logging-gaps/</a></li>
+  <li>管理者操作の監査(AgentAdminActivity、MC1169075): <a class="ext" href="https://mc.merill.net/message/MC1169075" target="_blank" rel="noopener">mc.merill.net/message/MC1169075</a> / 解説(コミュニティ): <a class="ext" href="https://blog-en.topedia.com/2026/02/auditing-copilot-agent-changes-with-microsoft-purview/" target="_blank" rel="noopener">blog-en.topedia.com/2026/02/auditing-copilot-agent-changes-with-microsoft-purview/</a></li>
+  <li>Get-AllM365TeamsApps / Get-M365TeamsApp: <a class="ext" href="https://learn.microsoft.com/en-us/powershell/module/microsoftteams/get-allm365teamsapps?view=teams-ps" target="_blank" rel="noopener">learn.microsoft.com/en-us/powershell/module/microsoftteams/get-allm365teamsapps</a> / <a class="ext" href="https://learn.microsoft.com/en-us/powershell/module/microsoftteams/get-m365teamsapp?view=teams-ps" target="_blank" rel="noopener">…/get-m365teamsapp</a></li>
+  <li>Agent Builder の基盤・共有(公式): <a class="ext" href="https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/agent-builder" target="_blank" rel="noopener">learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/agent-builder</a> / <a class="ext" href="https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/agent-builder-share-manage-agents" target="_blank" rel="noopener">…/agent-builder-share-manage-agents</a></li>
+  <li>Copilot Studio Kit「Agent Inventory」データソース(共有先が収集項目に無い): <a class="ext" href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/guidance/kit-agent-inventory-data-source" target="_blank" rel="noopener">learn.microsoft.com/en-us/microsoft-copilot-studio/guidance/kit-agent-inventory-data-source</a></li>
+  <li>Agent Builder 保存先の Copilot Chat 環境への変更(コミュニティ): <a class="ext" href="https://blog-en.topedia.com/2025/10/copilot-studio-lite-agents-are-now-hosted-in-a-microsoft-365-copilot-chat-environment/" target="_blank" rel="noopener">blog-en.topedia.com/2025/10/copilot-studio-lite-agents-are-now-hosted-in-a-microsoft-365-copilot-chat-environment/</a></li>
+  <li>エージェント棚卸しの実務解説(コミュニティ): <a class="ext" href="https://practical365.com/approaching-inventory-for-agents-published-in-microsoft-365/" target="_blank" rel="noopener">practical365.com/approaching-inventory-for-agents-published-in-microsoft-365/</a></li>
+</ul>
+
+<p class="small" style="margin-top:40px;">本書は2026-07-29時点のWeb調査(Microsoft Learn 公式ドキュメント優先)に基づく。「可能性」表記の箇所は公式明記が無い、または実機未検証であることを示す。実運用開始前に自テナントでの実測確認(特に手順Bの共有先返却範囲、手順AのCopilot Chat環境接続可否)を推奨する。</p>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>M365 Copilot エージェント「共有」制限設定 調査報告書（2026-07-25）</title>
+<style>
+  :root{
+    --navy:#1a2b4a; --blue:#2563eb; --lightblue:#eff6ff;
+    --red:#b91c1c; --lightred:#fef2f2;
+    --green:#15803d; --lightgreen:#f0fdf4;
+    --amber:#b45309; --lightamber:#fffbeb;
+    --gray:#64748b; --lightgray:#f8fafc; --border:#e2e8f0;
+    --text:#1e293b;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:"Yu Gothic UI","Meiryo",sans-serif; color:var(--text); background:#f1f5f9; line-height:1.8; font-size:15px;}
+  .container{max-width:1080px; margin:0 auto; padding:24px 16px 64px;}
+  header{background:linear-gradient(135deg,var(--navy),#2d4a7a); color:#fff; border-radius:12px; padding:36px 40px; margin-bottom:28px;}
+  header .doc-type{font-size:12px; letter-spacing:2px; opacity:.8; margin-bottom:8px;}
+  header h1{font-size:26px; line-height:1.5; margin-bottom:14px;}
+  header .meta{font-size:13px; opacity:.85;}
+  h2{font-size:20px; color:var(--navy); border-left:6px solid var(--blue); padding-left:12px; margin:44px 0 16px;}
+  h3{font-size:16.5px; color:var(--navy); margin:26px 0 10px;}
+  p{margin-bottom:12px;}
+  section{background:#fff; border-radius:12px; padding:28px 32px; margin-bottom:24px; box-shadow:0 1px 3px rgba(0,0,0,.06);}
+  section h2:first-child{margin-top:0;}
+  table{width:100%; border-collapse:collapse; margin:14px 0 20px; font-size:13.5px;}
+  th{background:var(--navy); color:#fff; padding:9px 10px; text-align:left; font-weight:600; vertical-align:top;}
+  td{border:1px solid var(--border); padding:9px 10px; vertical-align:top; background:#fff;}
+  tr:nth-child(even) td{background:var(--lightgray);}
+  .verdict{background:var(--lightred); border:2px solid var(--red); border-radius:10px; padding:20px 24px; margin:16px 0;}
+  .verdict .label{display:inline-block; background:var(--red); color:#fff; font-size:12px; font-weight:700; padding:2px 12px; border-radius:20px; margin-bottom:10px;}
+  .verdict p{font-size:15.5px;}
+  .note{background:var(--lightamber); border-left:5px solid var(--amber); border-radius:0 8px 8px 0; padding:14px 18px; margin:14px 0; font-size:13.5px;}
+  .good{background:var(--lightgreen); border-left:5px solid var(--green); border-radius:0 8px 8px 0; padding:14px 18px; margin:14px 0; font-size:13.5px;}
+  .info{background:var(--lightblue); border-left:5px solid var(--blue); border-radius:0 8px 8px 0; padding:14px 18px; margin:14px 0; font-size:13.5px;}
+  blockquote{background:var(--lightgray); border-left:4px solid var(--gray); padding:12px 18px; margin:12px 0; font-size:13.5px; border-radius:0 8px 8px 0;}
+  blockquote .src{display:block; margin-top:6px; font-size:12px; color:var(--gray);}
+  code{background:#e8edf5; padding:1px 6px; border-radius:4px; font-size:13px; font-family:Consolas,monospace;}
+  a{color:var(--blue); word-break:break-all;}
+  ul,ol{margin:0 0 14px 24px;}
+  li{margin-bottom:6px;}
+  .badge{display:inline-block; font-size:11.5px; font-weight:700; padding:1px 10px; border-radius:20px; white-space:nowrap;}
+  .b-red{background:var(--red); color:#fff;}
+  .b-amber{background:var(--amber); color:#fff;}
+  .b-green{background:var(--green); color:#fff;}
+  .b-gray{background:var(--gray); color:#fff;}
+  .b-blue{background:var(--blue); color:#fff;}
+  .toc{background:var(--lightgray); border:1px solid var(--border); border-radius:10px; padding:18px 24px; font-size:14px;}
+  .toc ol{margin-left:20px;}
+  .toc a{text-decoration:none;}
+  .kicker{font-size:12.5px; color:var(--gray);}
+  footer{text-align:center; font-size:12px; color:var(--gray); margin-top:32px;}
+  .num{display:inline-flex; align-items:center; justify-content:center; min-width:26px; height:26px; border-radius:50%; background:var(--navy); color:#fff; font-size:13px; font-weight:700; margin-right:8px;}
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <div class="doc-type">調査報告書</div>
+  <h1>Microsoft 365 Copilot エージェント「共有」制限設定が<br>期待通り機能しない事象に関する調査報告書</h1>
+  <div class="meta">調査実施日：2026年7月25日　｜　調査方法：Microsoft Learn（日英）・MicrosoftDocs GitHub・Message Center アーカイブ・国内外コミュニティ情報のWeb広範調査　｜　全記載にソースURL付記</div>
+</header>
+
+<section>
+  <h2 id="s0">0. エグゼクティブサマリー（結論先出し）</h2>
+  <div class="verdict">
+    <span class="label">結論</span>
+    <p><strong>観察された挙動は不具合・設定ミス・反映遅延ではなく、「仕様通り」である可能性が極めて高い。</strong></p>
+    <p style="margin-top:8px;">Microsoft 365 管理センターの「エージェント &gt; 設定 &gt; 共有」は、<strong>「組織全体への共有リンク（＝『全員に共有』オプション）を作成できるユーザー」だけを制御する機能</strong>であり、<strong>個別のユーザー・グループを指定した共有（個別共有）は制御対象外</strong>。テスト結果——「全員に共有」がグレーアウトし、個別指定の共有リンクは誰でも生成できる——は、この設定が<strong>正しく反映された状態そのもの</strong>である。</p>
+    <p style="margin-top:8px;">したがって、<strong>「情報システム管理者数名以外は共有機能自体を使用不可にする」という要件は、現時点のこの設定単体では実現できない（Microsoft側の機能ギャップ）。</strong>代替策は<a href="#s5">5章</a>を参照。</p>
+  </div>
+  <p class="kicker">※ 根拠となる決定的な一次ソース：英語版 Microsoft Learn（2026-07-08更新）の「No users」の説明文 <em>「Sharing is disabled at the org level, <u>but users can still share directly with specific individuals</u>（組織レベルで共有は無効になるが、ユーザーは引き続き特定の個人と直接共有できる）」</em>。最も厳しい「ユーザーなし」を選んでも個別共有は止まらないことが明記されている。詳細は2章。</p>
+</section>
+
+<section>
+  <h2>目次</h2>
+  <div class="toc">
+    <ol>
+      <li><a href="#s1">事象の整理（実施設定・テスト・結果）</a></li>
+      <li><a href="#s2">結論の根拠：この設定の本当の仕様</a></li>
+      <li><a href="#s3">考えられる可能性の全提示（評価付き）</a></li>
+      <li><a href="#s4">「MSLearnにもGitHubにも共有機能の制限と書いてある」という点の検証</a></li>
+      <li><a href="#s5">本来の要件（共有機能の使用不可）を満たす代替策</a></li>
+      <li><a href="#s6">Microsoftサポートへ確認する場合の論点</a></li>
+      <li><a href="#s7">ソースURL一覧（全件）</a></li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <h2 id="s1">1. 事象の整理</h2>
+  <h3>実施した設定</h3>
+  <ul>
+    <li>Microsoft 365 管理センター（グローバル管理者）→「エージェント」→「設定」→「共有」</li>
+    <li>「全てのユーザー」→「特定のユーザー」に変更し、情報システム管理者数名を指定して保存</li>
+    <li>別端末で設定の保存を確認済み</li>
+  </ul>
+  <h3>テストと結果</h3>
+  <table>
+    <tr><th>テスト条件・操作</th><th>結果</th><th>本調査による評価</th></tr>
+    <tr><td>設定対象外アカウント（グローバル閲覧者ロールのみ）で、設定から24時間以上経過後・サインアウト/イン実施後に、エージェントビルダーで新規エージェント作成→「共有」をクリック</td><td>共有リンク設定画面が表示された</td><td><strong>仕様通り。</strong>共有ダイアログ自体はこの設定では非表示にならない</td></tr>
+    <tr><td>「全員に共有」（組織全体への共有）</td><td>グレーアウト</td><td><strong>仕様通り＝設定が正しく効いている証拠。</strong>公式ドキュメントに「When org-wide sharing is disabled, the <em>Anyone in your organization</em> option appears grayed out with a tooltip」と明記（後述）</td></tr>
+    <tr><td>「共有先」を指定したリンク生成</td><td>可能。共有先も誰でも選択可能</td><td><strong>仕様通り。</strong>個別共有はこの設定の制御対象外（後述の一次ソース多数）</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2 id="s2">2. 結論の根拠：この設定の本当の仕様</h2>
+  <p>この設定は、2025年10月に一般提供（GA）された「<strong>組織全体共有リンク（org-wide sharing links）の作成者制限</strong>」機能である。以下、独立した複数の一次・二次ソースが一致して「組織全体共有のみが対象」であることを示している。</p>
+
+  <h3>根拠① 英語版 Microsoft Learn（agent-settings、2026-07-08更新）</h3>
+  <blockquote>
+    <strong>All users</strong> - All users can share their agents with others in your tenant.<br>
+    <strong>No users</strong> - Sharing is disabled at the org level, <strong>but users can still share directly with specific individuals.</strong><br>
+    <strong>Specific users</strong> - Restrict <strong>broad sharing</strong> permissions to designated groups.<br>
+    Only agents built with <strong>Microsoft 365 Copilot Agent Builder</strong> are governed by sharing control.
+    <span class="src">出典：<a href="https://learn.microsoft.com/en-us/microsoft-365/admin/manage/agent-settings?view=o365-worldwide#sharing" target="_blank" rel="noopener">https://learn.microsoft.com/en-us/microsoft-365/admin/manage/agent-settings#sharing</a></span>
+  </blockquote>
+  <p>ポイントは2つ。（a）最も厳しい「<strong>No users（ユーザーなし）</strong>」ですら「特定の個人との直接共有は引き続き可能」と明記されている。（b）「Specific users」の説明は「<strong>broad sharing</strong>（広範な共有＝組織全体共有）の権限を指定グループに限定する」であり、共有機能全体の限定ではない。</p>
+
+  <h3>根拠② Message Center 公式アナウンス MC1138797（2025年9月）</h3>
+  <blockquote>
+    "admins will be able to configure whether all users, no users, or only specific users or groups are permitted to <strong>create org-wide sharing links</strong> for agents."<br>
+    ロールアウト：2025年10月上旬開始〜10月下旬完了（GA・Worldwide）。設定場所：Microsoft 365 admin center &gt; Copilot &gt; Settings &gt; Data access &gt; Agents。
+    <span class="src">出典：<a href="https://mc.merill.net/message/MC1138797" target="_blank" rel="noopener">https://mc.merill.net/message/MC1138797</a>（Message Center アーカイブ）</span>
+  </blockquote>
+  <p>アナウンス名自体が「New admin control … for <strong>org-wide sharing</strong> of user-built Copilot agents」であり、制御対象は一貫して「組織全体共有リンクの作成」のみ。個別共有の制限には一切言及がない。</p>
+
+  <h3>根拠③ エージェントビルダー側の公式ドキュメント（agent-builder-share-manage-agents）</h3>
+  <blockquote>
+    "<strong>No users:</strong> Disable <strong>org-wide</strong> sharing completely."<br>
+    "When org-wide sharing is disabled, the <strong>Anyone in your organization</strong> option appears <strong>grayed out</strong> with a tooltip that explains the restriction."<br>
+    "Changes to admin controls apply only to new sharing actions. Existing shared agents remain accessible unless you manually update the sharing option."
+    <span class="src">出典：<a href="https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/agent-builder-share-manage-agents" target="_blank" rel="noopener">https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/agent-builder-share-manage-agents</a>（日本語版：<a href="https://learn.microsoft.com/ja-jp/microsoft-365/copilot/extensibility/agent-builder-share-manage-agents" target="_blank" rel="noopener">ja-jp</a>）</span>
+  </blockquote>
+  <p><strong>「Anyone in your organization がグレーアウトする」という記述は、テストで観察された挙動と完全に一致する。</strong>つまり管理センターの設定はテナントに正しく反映されている。</p>
+
+  <h3>根拠④ 第三者による解説記事（複数、独立）</h3>
+  <ul>
+    <li>Topedia Blog：「<strong>This change only affects who can create org-wide sharing links.</strong>（この変更は組織全体共有リンクを作成できるユーザーにのみ影響する）」「ユーザーは引き続き非公開または特定の個人との共有が可能」「設定変更は数分で反映」——<a href="https://blog-en.topedia.com/2025/10/admins-can-now-restrict-who-can-share-copilot-studio-lite-agents-with-the-entire-organization/" target="_blank" rel="noopener">https://blog-en.topedia.com/2025/10/admins-can-now-restrict-who-can-share-copilot-studio-lite-agents-with-the-entire-organization/</a></li>
+    <li>PUPUWEB（MC1176373解説）：「required permissionsを満たさない場合、Copilot Studio lite の共有コントロールは <strong>Anyone in your organization オプションを無効化</strong>し、ツールチップで制限を説明する」——<a href="https://pupuweb.com/mc1176373-microsoft-copilot-studio-org-wide-sharing-control-for-agents-built-in-copilot-studio-lite/" target="_blank" rel="noopener">https://pupuweb.com/mc1176373-microsoft-copilot-studio-org-wide-sharing-control-for-agents-built-in-copilot-studio-lite/</a></li>
+    <li>M365 Admin（handsontek、Message Center転載）：同趣旨——<a href="https://m365admin.handsontek.net/microsoft-copilot-studio-org-wide-sharing-control-agents-built-copilot-studio-lite/" target="_blank" rel="noopener">https://m365admin.handsontek.net/microsoft-copilot-studio-org-wide-sharing-control-agents-built-copilot-studio-lite/</a></li>
+    <li>Microsoft Tech Community（Healthcare and Life Sciences Blog）「How to Control Agent Sharing in Copilot Studio Lite (Agent Builder)」——<a href="https://techcommunity.microsoft.com/blog/healthcareandlifesciencesblog/how-to-control-agent-sharing-in-copilot-studio-lite-agent-builder/4464537" target="_blank" rel="noopener">https://techcommunity.microsoft.com/blog/healthcareandlifesciencesblog/how-to-control-agent-sharing-in-copilot-studio-lite-agent-builder/4464537</a></li>
+  </ul>
+</section>
+
+<section>
+  <h2 id="s3">3. 考えられる可能性の全提示（評価付き）</h2>
+  <p>ご依頼の通り、Microsoft公式に限らずWeb情報を広範に調査した上で、考えられる可能性を網羅的に列挙する。</p>
+  <table>
+    <tr><th style="width:40px;">#</th><th style="width:280px;">可能性</th><th style="width:110px;">評価</th><th>説明・根拠URL</th></tr>
+    <tr>
+      <td>1</td>
+      <td><strong>仕様である（設定は「組織全体共有リンクの作成者」のみを制御し、個別共有は対象外）</strong></td>
+      <td><span class="badge b-red">最有力・ほぼ確定</span></td>
+      <td>2章の根拠①〜④の通り。英語版Learn・Message Center公式アナウンス・エージェントビルダー側ドキュメント・第三者解説の全てが一致。テスト結果（全員に共有＝グレーアウト、個別共有＝可能）は仕様記載と完全一致。<br>
+      <a href="https://learn.microsoft.com/en-us/microsoft-365/admin/manage/agent-settings?view=o365-worldwide#sharing" target="_blank" rel="noopener">learn.microsoft.com/en-us/.../agent-settings#sharing</a><br>
+      <a href="https://mc.merill.net/message/MC1138797" target="_blank" rel="noopener">mc.merill.net/message/MC1138797</a></td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td><strong>日本語版ドキュメントが機械翻訳（MT）であることによる誤解の誘発</strong></td>
+      <td><span class="badge b-amber">高（誤解の主因）</span></td>
+      <td>ja-jp版のページメタデータに <code>ms.translationtype: MT</code>（機械翻訳）が明記されている。冒頭の「共有を使用すると、organization内でエージェントを共有できるユーザーと共有のしくみを定義できます」という文は「共有機能全体を制御できる」と読める。一方で選択肢の説明では「特定のユーザー - 指定されたグループに<strong>広範な共有</strong>アクセス許可を制限します」と原文の broad sharing が「広範な共有」と訳されているが、「広範な共有＝組織全体共有リンク」という定義がページ内に無く、日本語だけを読むと限定の意味が伝わらない。<br>
+      <a href="https://learn.microsoft.com/ja-jp/microsoft-365/admin/manage/agent-settings?view=o365-worldwide#sharing" target="_blank" rel="noopener">learn.microsoft.com/ja-jp/.../agent-settings#sharing</a></td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td><strong>ドキュメントが直近（2026年4月〜7月）に大幅改訂されており、閲覧時点の版では説明が更に不明瞭だった可能性</strong></td>
+      <td><span class="badge b-amber">中</span></td>
+      <td>GitHub（MicrosoftDocs/microsoft-365-docs）のコミット履歴によると、agent-settings.md は2026年4月に集中的に改訂され、現行版は <code>ms.date: 2026-07-08</code>（更新2026-07-09/10）。「No users」に付く「but users can still share directly with specific individuals」という決定的な但し書きは現行版で確認できるもので、閲覧時期によっては記載が無かった/弱かった可能性がある。<br>
+      <a href="https://github.com/MicrosoftDocs/microsoft-365-docs/commits/public/microsoft-365/admin/manage/agent-settings.md" target="_blank" rel="noopener">github.com/MicrosoftDocs/microsoft-365-docs/commits/.../agent-settings.md</a><br>
+      <a href="https://github.com/MicrosoftDocs/microsoft-365-docs/blob/public/microsoft-365/admin/manage/agent-settings.md" target="_blank" rel="noopener">github.com/MicrosoftDocs/microsoft-365-docs/blob/public/.../agent-settings.md</a>（現行原文）</td>
+    </tr>
+    <tr>
+      <td>4</td>
+      <td><strong>「特定のユーザー」ではなく「ユーザーなし」を選べば個別共有も止まる、という可能性</strong></td>
+      <td><span class="badge b-gray">否定（止まらない）</span></td>
+      <td>英語版Learnに「No users - Sharing is disabled at the org level, but users can still share directly with specific individuals」と明記。最も厳しい選択肢でも個別共有は制限されない。設定変更をしても要件は満たせない。<br>
+      <a href="https://learn.microsoft.com/en-us/microsoft-365/admin/manage/agent-settings?view=o365-worldwide#sharing" target="_blank" rel="noopener">learn.microsoft.com/en-us/.../agent-settings#sharing</a></td>
+    </tr>
+    <tr>
+      <td>5</td>
+      <td><strong>設定の反映遅延・キャッシュ</strong></td>
+      <td><span class="badge b-gray">否定（消去済み）</span></td>
+      <td>公式アナウンス解説では「設定変更は数分以内に反映（Changes take effect within minutes）」。実施テストは24時間以上経過＋サインアウト/イン済みであり、かつ「全員に共有」のグレーアウトが反映済み＝設定は到達している。反映遅延では説明できない。<br>
+      <a href="https://blog-en.topedia.com/2025/10/admins-can-now-restrict-who-can-share-copilot-studio-lite-agents-with-the-entire-organization/" target="_blank" rel="noopener">blog-en.topedia.com/2025/10/...</a></td>
+    </tr>
+    <tr>
+      <td>6</td>
+      <td><strong>製品側の不具合（バグ）</strong></td>
+      <td><span class="badge b-gray">低</span></td>
+      <td>観察された挙動（グレーアウト＋個別共有可）が公式ドキュメントの記載と完全に一致しているため、不具合と judg する根拠がない。Microsoft Q&amp;A 等でも「個別共有まで止まらないのはバグ」とする報告は確認できなかった（逆に共有できず困る側の質問が中心：<a href="https://learn.microsoft.com/en-us/answers/questions/5602589/m365-copilot-agent-not-shared-issue" target="_blank" rel="noopener">m365 copilot agent not shared issue</a>、<a href="https://learn.microsoft.com/en-us/answers/questions/5852075/what-governance-access-and-action-controls-can-we" target="_blank" rel="noopener">governance controls Q&amp;A</a>）。</td>
+    </tr>
+    <tr>
+      <td>7</td>
+      <td><strong>この設定の適用範囲の誤解（Copilot Studio製エージェントには効かない）</strong></td>
+      <td><span class="badge b-blue">補足事項</span></td>
+      <td>「Only agents built with Microsoft 365 Copilot Agent Builder are governed by sharing control」——この設定は<strong>エージェントビルダー製のみ</strong>が対象。フル版Copilot Studioで作成したエージェントの共有制御は、Power Platform管理センターのマネージド環境「共有の制限」で別途行う必要がある（5章D参照）。主対象がエージェントビルダーである本件では直接の原因ではないが、Copilot Studio側も対象にする場合は追加設定が必要。<br>
+      <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/admin-sharing-controls-limits" target="_blank" rel="noopener">learn.microsoft.com/en-us/microsoft-copilot-studio/admin-sharing-controls-limits</a></td>
+    </tr>
+    <tr>
+      <td>8</td>
+      <td><strong>ロールアウト未完了・プレビュー段階のテナント差</strong></td>
+      <td><span class="badge b-gray">低</span></td>
+      <td>本機能は2025年10月にWorldwide GAとしてロールアウト完了済み（MC1138797）。2026年7月時点でロールアウト起因の挙動差が残っている可能性は低い。なお関連機能（MC1176373：既存の組織全体共有への遡及適用）は2025年11月〜12月に展開済み。<br>
+      <a href="https://mc.merill.net/message/MC1138797" target="_blank" rel="noopener">mc.merill.net/message/MC1138797</a>／<a href="https://pupuweb.com/mc1176373-microsoft-copilot-studio-org-wide-sharing-control-for-agents-built-in-copilot-studio-lite/" target="_blank" rel="noopener">pupuweb.com（MC1176373）</a></td>
+    </tr>
+    <tr>
+      <td>9</td>
+      <td><strong>テストアカウントのロール（グローバル閲覧者）による影響</strong></td>
+      <td><span class="badge b-gray">影響なし</span></td>
+      <td>共有ダイアログの挙動はテナント設定とエージェント所有者かどうかで決まり、グローバル閲覧者ロールの有無は個別共有の可否に影響しない。テスト設計自体は妥当。</td>
+    </tr>
+  </table>
+</section>
+
+<section>
+  <h2 id="s4">4. 「MSLearnにもGitHubにも明らかに共有機能の制限と書いてある」という点の検証</h2>
+  <p>ご指摘の通り、ja-jp版の冒頭文・見出しレベルでは「エージェントを共有できるユーザーを管理」と読める。しかし現行の英語原文（GitHubの <code>agent-settings.md</code>、live ブランチ）まで降りると、制御対象が「broad sharing（組織全体共有）」に限定されることが選択肢の説明文で明示されている。</p>
+  <ul>
+    <li><strong>「All users」</strong>＝全ユーザーがテナント内の他者とエージェントを共有できる（＝組織全体共有リンクも作れる）</li>
+    <li><strong>「No users」</strong>＝<u>組織レベルの</u>共有が無効。<u>ただし特定個人への直接共有は引き続き可能</u></li>
+    <li><strong>「Specific users」</strong>＝<u>broad sharing（広範な共有）の権限</u>を指定グループに限定</li>
+  </ul>
+  <p>つまり「特定のユーザー」に設定した場合の正しい期待値は「<strong>指定した数名だけが『全員に共有』を使える。それ以外のユーザーも個別共有は引き続き可能</strong>」であり、テスト結果はこの期待値と一致する。</p>
+  <div class="note">
+    <strong>ドキュメント上の不整合（Microsoftへ指摘可能な点）：</strong>既存共有への影響について、エージェントビルダー側ドキュメントは「管理コントロールの変更は<strong>新規の共有アクションにのみ</strong>適用され、既存の共有済みエージェントはアクセス可能なまま」と記載する一方、MC1176373（2025年11月展開）は「既存の組織全体共有にも<strong>遡及適用</strong>され、権限のない所有者が編集しようとすると共有オプションの変更を求められる」としており、記載間に揺れがある。運用設計時はテナント実機での確認を推奨。<br>
+    ソース：<a href="https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/agent-builder-share-manage-agents" target="_blank" rel="noopener">agent-builder-share-manage-agents</a>／<a href="https://pupuweb.com/mc1176373-microsoft-copilot-studio-org-wide-sharing-control-for-agents-built-in-copilot-studio-lite/" target="_blank" rel="noopener">MC1176373解説</a>
+  </div>
+  <div class="info">
+    <strong>「仮に『全員に共有』だけの制限なら意味が無い」というご見解について：</strong>Microsoftの設計意図は「機密情報を含むエージェントが<strong>ワンクリックで全社1,000名に公開される事故（oversharing）</strong>の防止」に置かれており、個別共有（宛先を明示的に選ぶ行為）は意図的な行為として許容するという思想である（MC1138797の背景説明）。「個別共有も含めて全面禁止したい」という要件は現機能ではカバーされない<strong>機能ギャップ</strong>であり、同様の統制ニーズは第三者記事でも指摘されている（<a href="https://www.2tolead.com/insights/control-who-can-share-copilot-studio-agents" target="_blank" rel="noopener">2toLead: Are You at Risk? New Copilot Studio Sharing Controls</a>）。
+  </div>
+</section>
+
+<section>
+  <h2 id="s5">5. 本来の要件（情シス数名以外は共有機能を使用不可）を満たす代替策</h2>
+  <p>「共有」設定単体では個別共有を止められないため、要件を満たすには以下の組み合わせが現実解となる。推奨順に記載する。</p>
+
+  <h3><span class="num">A</span>エージェントビルダーの入口（「エージェントを作成する」）自体を情シス以外に閉じる</h3>
+  <p>共有の発生源であるエージェント作成そのものを制限するアプローチ。公式ドキュメント「Manage agents for Microsoft 365 Copilot」に、エージェントビルダーの入口制御が明記されている：</p>
+  <blockquote>
+    「Allow the following users access to Copilot agents」＝ <strong>Enable or disable the entry point for Agent Builder in Microsoft 365 Copilot（<em>Create an agent</em>）</strong>
+    <span class="src">出典：<a href="https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/manage" target="_blank" rel="noopener">https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/manage</a>（「Agents built with Agent Builder」表）→ 手順：<a href="https://learn.microsoft.com/en-us/microsoft-365/admin/manage/manage-copilot-agents-integrated-apps?view=o365-worldwide" target="_blank" rel="noopener">Manage agents in the Microsoft 365 admin center</a>（Enable or disable Copilot extensibility）</span>
+  </blockquote>
+  <div class="note"><strong>重大な副作用：</strong>この制御（エージェント &gt; 設定 &gt; ユーザーアクセス／Copilot拡張性の有効・無効）は「作成」だけでなく<strong>エージェントの利用・インストールも含めて</strong>制限する。全社でエージェントの「利用」は許可しつつ「作成・共有」だけを止める、という分離は現状この設定ではできない。展開フェーズ（利用推進中か、統制優先か）に応じて判断が必要。</div>
+
+  <h3><span class="num">B</span>ライセンスのサービスプラン無効化で作成能力を根本から止める</h3>
+  <p>UI制御ではなく権利（entitlement）レベルで止める方法。コミュニティ・Microsoft公式ブログで有効性が報告されている：</p>
+  <ul>
+    <li><strong>Microsoft 365 E3/E5 側：</strong>サービスプラン「<code>Power Virtual Agents for Office 365</code>」（Copilot Studio for Microsoft Teams プラン）を無効化すると、Copilot Studio Webアプリ/Teamsアプリでのクラシックエージェント作成・編集がブロックされる。個別ユーザーは 管理センター→ユーザー→ライセンスとアプリ、大規模には Entra ID のグループベースライセンスで無効化。既作成エージェントや既存の Dataverse for Teams 環境は遡及削除されない点に注意。<br>ソース：<a href="https://microsoft.github.io/mcscatblog/posts/e3-users-build-agents-turn-it-off/" target="_blank" rel="noopener">Why Your E3 Users Can Suddenly Build Agents in Copilot Studio — and How to Turn It Off（Microsoft公式CATブログ）</a></li>
+    <li><strong>Microsoft 365 Copilot ライセンス側：</strong>エージェントビルダー/Copilot Studio Lite の権利は M365 Copilot アドオンライセンス内の Copilot Studio 系サービスプランで供給される。「管理センターのコントロールはビルダーを隠すだけで、サービスプランが有効なままなら作成能力自体は失効しない」という指摘があり、UI制御とプラン無効化の併用が確実。<br>ソース：<a href="https://copilotatwork.substack.com/p/we-thought-agents-were-off-licensing" target="_blank" rel="noopener">We thought agents were off. Licensing proved us wrong.（copilot@work）</a>／<a href="https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/copilot-studio-experience" target="_blank" rel="noopener">Choose between Agent Builder and Copilot Studio（Learn）</a></li>
+  </ul>
+  <div class="note"><strong>要実機検証：</strong>M365 Copilot ライセンス配下のどのサービスプラン名（テナントにより「Copilot Studio in Copilot」等）がエージェントビルダーの作成UIに対応するかは、テナントのライセンス詳細画面で実名を確認の上、テストユーザー1名で無効化→挙動確認を推奨（貴社は有償Copilot全ユーザー割当済みのため、この確認が特に重要）。</div>
+
+  <h3><span class="num">C</span>事後統制：共有されたエージェントの棚卸し・ブロック・削除（推奨・併用必須）</h3>
+  <p>個別共有を事前に完全禁止できない以上、事後検知・是正の仕組みが必須となる。管理センターに公式機能がある：</p>
+  <ul>
+    <li><strong>Shared Agent management（統合アプリ内）：</strong>個別共有されたエージェントの一覧化（エージェント名で検索可能）と、テナント全体でのブロック（アクセス不能化）。2025年2月ロールアウト。対象ロール：グローバル管理者/グローバル閲覧者/AI管理者ほか。<br>ソース：<a href="https://m365admin.handsontek.net/microsoft-365-admin-center-enhancements-to-integrated-apps-page/" target="_blank" rel="noopener">Integrated apps page enhancements（M365 Admin）</a>／<a href="https://learn.microsoft.com/en-us/microsoft-365/admin/manage/manage-copilot-agents-integrated-apps?view=o365-worldwide" target="_blank" rel="noopener">Manage agents in the Microsoft 365 admin center（Learn）</a></li>
+    <li><strong>エージェントビルダー製エージェントの管理者による削除</strong>、所有者不在エージェントの上長への一括再割り当て（Agent management rules）。<br>ソース：<a href="https://learn.microsoft.com/en-us/microsoft-365/admin/manage/agent-settings?view=o365-worldwide" target="_blank" rel="noopener">Agent settings（Learn）</a>／<a href="https://learn.microsoft.com/en-us/microsoft-365/admin/manage/agent-actions?view=o365-worldwide" target="_blank" rel="noopener">Governance and Lifecycle actions for agents（Learn）</a></li>
+    <li><strong>Agent Registry：</strong>テナント内エージェントの台帳・公開承認（組織カタログへの掲載は管理者承認制）。<br>ソース：<a href="https://learn.microsoft.com/en-us/microsoft-365/admin/manage/agent-registry?view=o365-worldwide" target="_blank" rel="noopener">Agent Registry（Learn）</a></li>
+  </ul>
+  <div class="good"><strong>実務上の推奨構成：</strong>①「共有」設定は現状の「特定のユーザー（情シス数名）」を維持（＝全社共有は情シス専権）＋ ②「エージェント管理ルール」「Shared Agent management」で個別共有を定期棚卸し・逸脱はブロック ＋ ③統制を最優先するなら A または B で作成入口自体を閉じる、の三層。</div>
+
+  <h3><span class="num">D</span>（参考）フル版 Copilot Studio 製エージェントの共有制限は別系統</h3>
+  <p>Copilot Studio（フル版）のエージェントは、Power Platform 管理センターの<strong>マネージド環境「共有の制限」</strong>で制御する（Editor/Viewer別の共有可否、セキュリティグループ共有の禁止、共有人数上限）。ただし「認証が必要なエージェントのみ」が対象で、ルール反映に最大1時間を要する。エージェントビルダー（Lite）には適用されない点に注意。</p>
+  <ul>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/admin-sharing-controls-limits" target="_blank" rel="noopener">Control how agents are shared（Copilot Studio, Learn）</a>（日本語版：<a href="https://learn.microsoft.com/ja-jp/microsoft-copilot-studio/admin-sharing-controls-limits" target="_blank" rel="noopener">ja-jp</a>）</li>
+    <li><a href="https://learn.microsoft.com/en-us/power-platform/admin/managed-environment-sharing-limits" target="_blank" rel="noopener">Limit sharing in Managed Environments（Power Platform, Learn）</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/power-platform/release-plan/2024wave2/power-platform-governance-administration/turn-sharing-off-copilot-studio" target="_blank" rel="noopener">Block and limit sharing for Copilot Studio（リリース計画）</a></li>
+    <li><a href="https://www.geekfujiwara.com/tech/powerplatform/7760/" target="_blank" rel="noopener">Copilot Studio で作成したエージェントを共有するための管理センターでの設定のポイント（ギークフジワラ・日本語）</a></li>
+  </ul>
+
+  <h3><span class="num">E</span>Microsoft への機能要望・サポートケース</h3>
+  <p>「個別共有も含む共有機能の全面無効化」は現行機能に存在しないため、確定回答と将来ロードマップの確認にはサポートケース起票が最短。加えて、日本語ドキュメントの誤解を招く表現（2章・4章）は Learn ページ下部のフィードバックまたは GitHub Issue で指摘可能：<a href="https://github.com/MicrosoftDocs/microsoft-365-docs/blob/public/microsoft-365/admin/manage/agent-settings.md" target="_blank" rel="noopener">github.com/MicrosoftDocs/microsoft-365-docs（agent-settings.md）</a></p>
+</section>
+
+<section>
+  <h2 id="s6">6. Microsoftサポートへ確認する場合の論点（そのまま使える質問リスト）</h2>
+  <ol>
+    <li>「エージェント &gt; 設定 &gt; 共有」の制御対象は「組織全体共有リンクの作成」のみで、個別ユーザー指定の共有は対象外という理解で正しいか（英語版Learnの「No users」の但し書きの確認）。</li>
+    <li>エージェントビルダー製エージェントについて、<strong>個別共有も含めて共有を全面的に無効化する</strong>テナント設定・ポリシー（Cloud Policy、Teamsアプリ許可ポリシー等を含む）は現存するか。ロードマップ上の予定はあるか。</li>
+    <li>「ユーザーアクセス」設定（Copilot拡張性の無効化）を特定ユーザー限定にした場合、対象外ユーザーは（a）エージェント作成、（b）共有リンクの受領・利用、（c）既存エージェントの利用、のそれぞれがどうなるか。</li>
+    <li>M365 Copilot ライセンス配下のどのサービスプランを無効化すればエージェントビルダー（Copilot Studio Lite）の作成機能が失効するか。副作用（Copilot本体機能への影響）はあるか。</li>
+    <li>共有設定変更の既存共有への遡及適用の正確な仕様（MC1176373 とLearn記載の不整合の解消）。</li>
+  </ol>
+</section>
+
+<section>
+  <h2 id="s7">7. ソースURL一覧（全件）</h2>
+  <h3>Microsoft 公式（Learn / GitHub / Message Center）</h3>
+  <ol>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-365/admin/manage/agent-settings?view=o365-worldwide" target="_blank" rel="noopener">Agent settings in Microsoft 365 admin center（英語版・2026-07-08更新）</a> — 決定的根拠。「No users」でも個別共有可の明記</li>
+    <li><a href="https://learn.microsoft.com/ja-jp/microsoft-365/admin/manage/agent-settings?view=o365-worldwide" target="_blank" rel="noopener">同・日本語版（機械翻訳）</a> — 実施設定の論拠とされたページ</li>
+    <li><a href="https://github.com/MicrosoftDocs/microsoft-365-docs/blob/public/microsoft-365/admin/manage/agent-settings.md" target="_blank" rel="noopener">GitHub：agent-settings.md（英語原文・publicブランチ）</a></li>
+    <li><a href="https://github.com/MicrosoftDocs/microsoft-365-docs/commits/public/microsoft-365/admin/manage/agent-settings.md" target="_blank" rel="noopener">GitHub：agent-settings.md のコミット履歴（2026年4月に集中改訂）</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/agent-builder-share-manage-agents" target="_blank" rel="noopener">Share and manage agents built with Microsoft 365 Copilot（英語版）</a> — グレーアウト挙動・共有3オプション・トラブルシューティング表</li>
+    <li><a href="https://learn.microsoft.com/ja-jp/microsoft-365/copilot/extensibility/agent-builder-share-manage-agents" target="_blank" rel="noopener">同・日本語版</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/manage" target="_blank" rel="noopener">Manage agents for Microsoft 365 Copilot</a> — ビルド方式別の管理コントロール一覧（Create an agent 入口の有効/無効）</li>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-365/admin/manage/manage-copilot-agents-integrated-apps?view=o365-worldwide" target="_blank" rel="noopener">Manage agents in the Microsoft 365 admin center（統合アプリ）</a> — Shared agents 管理・ブロック・削除</li>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-365/admin/manage/agent-registry?view=o365-worldwide" target="_blank" rel="noopener">Agent Registry in Microsoft 365 admin center</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-365/admin/manage/agent-actions?view=o365-worldwide" target="_blank" rel="noopener">Governance and Lifecycle actions for agents</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/admin-sharing-controls-limits" target="_blank" rel="noopener">Control how agents are shared（Copilot Studio）</a>／<a href="https://learn.microsoft.com/ja-jp/microsoft-copilot-studio/admin-sharing-controls-limits" target="_blank" rel="noopener">日本語版</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/admin-share-bots" target="_blank" rel="noopener">Share agents with other users（Copilot Studio）</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/power-platform/admin/managed-environment-sharing-limits" target="_blank" rel="noopener">Limit sharing in Managed Environments（Power Platform）</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/power-platform/release-plan/2024wave2/power-platform-governance-administration/turn-sharing-off-copilot-studio" target="_blank" rel="noopener">Block and limit sharing for Copilot Studio（リリース計画）</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/copilot-studio-experience" target="_blank" rel="noopener">Choose between Agent Builder and Copilot Studio</a> — ライセンス供給元の記載</li>
+    <li><a href="https://mc.merill.net/message/MC1138797" target="_blank" rel="noopener">MC1138797：New admin control for org-wide sharing of user-built Copilot agents（Message Center アーカイブ）</a></li>
+    <li><a href="https://microsoft.github.io/mcscatblog/posts/e3-users-build-agents-turn-it-off/" target="_blank" rel="noopener">Why Your E3 Users Can Suddenly Build Agents in Copilot Studio — and How to Turn It Off（Microsoft公式CATブログ）</a></li>
+    <li><a href="https://techcommunity.microsoft.com/blog/healthcareandlifesciencesblog/how-to-control-agent-sharing-in-copilot-studio-lite-agent-builder/4464537" target="_blank" rel="noopener">How to Control Agent Sharing in Copilot Studio Lite (Agent Builder)（Microsoft Tech Community）</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/answers/questions/5852075/what-governance-access-and-action-controls-can-we" target="_blank" rel="noopener">Microsoft Q&amp;A：What governance, access, and action controls can we apply to a Copilot agent?</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/answers/questions/5602589/m365-copilot-agent-not-shared-issue" target="_blank" rel="noopener">Microsoft Q&amp;A：m365 copilot agent not shared issue</a></li>
+  </ol>
+  <h3>第三者・コミュニティ（海外）</h3>
+  <ol start="21">
+    <li><a href="https://blog-en.topedia.com/2025/10/admins-can-now-restrict-who-can-share-copilot-studio-lite-agents-with-the-entire-organization/" target="_blank" rel="noopener">Topedia Blog：Admins can now restrict who can share Copilot Studio Lite agents with the entire organization</a></li>
+    <li><a href="https://pupuweb.com/mc1176373-microsoft-copilot-studio-org-wide-sharing-control-for-agents-built-in-copilot-studio-lite/" target="_blank" rel="noopener">PUPUWEB：MC1176373 Org-Wide Sharing Control for Agents Built in Copilot Studio lite</a></li>
+    <li><a href="https://m365admin.handsontek.net/microsoft-copilot-studio-org-wide-sharing-control-agents-built-copilot-studio-lite/" target="_blank" rel="noopener">M365 Admin（handsontek）：Org-Wide Sharing Control（Message Center転載）</a></li>
+    <li><a href="https://m365admin.handsontek.net/microsoft-365-admin-center-enhancements-to-integrated-apps-page/" target="_blank" rel="noopener">M365 Admin（handsontek）：Enhancements to Integrated apps page（Shared Agent management）</a></li>
+    <li><a href="https://www.2tolead.com/insights/control-who-can-share-copilot-studio-agents" target="_blank" rel="noopener">2toLead：Are You at Risk? New Copilot Studio Sharing Controls Every Organization Should Enable</a></li>
+    <li><a href="https://copilotatwork.substack.com/p/we-thought-agents-were-off-licensing" target="_blank" rel="noopener">copilot@work：We thought agents were off. Licensing proved us wrong.</a></li>
+    <li><a href="https://academy.office365atwork.com/block-ai-agents-in-microsoft-365/" target="_blank" rel="noopener">office365atwork：How to block AI Agents in Microsoft 365?</a></li>
+    <li><a href="https://www.hubsite365.com/en-ww/crm-pages/additional-controls-for-copilot-studio-lite-agents-71c15b23-13cc-4d41-8765-774c8b0ad71f.htm" target="_blank" rel="noopener">HubSite365：Copilot Studio Lite: New Agent Controls</a></li>
+  </ol>
+  <h3>第三者・コミュニティ（国内）</h3>
+  <ol start="29">
+    <li><a href="https://www.geekfujiwara.com/tech/powerplatform/7760/" target="_blank" rel="noopener">ギークフジワラ：Copilot Studio で作成したエージェントを共有するための管理センターでの設定のポイント</a></li>
+    <li><a href="https://note.com/kagen_shin/n/n0efcf1aa0db5" target="_blank" rel="noopener">note（Shinichi Kawara）：【知識編】Copilot Studio Lite で試す！エージェント共有と展開の基本ステップ</a></li>
+    <li><a href="https://qiita.com/sukimaengineer/items/15ddf5601ff29ef8d376" target="_blank" rel="noopener">Qiita：会社で Microsoft 365 Copilot しか使えない人のための「エージェントビルダー」入門</a></li>
+    <li><a href="https://www.atd-net.com/blog-microsoft/m365-copilot-agent" target="_blank" rel="noopener">ATD：M365 Copilotエージェントの作り方と管理方法 利用制限・共有設定まで解説</a></li>
+  </ol>
+</section>
+
+<footer>
+  本報告書は2026年7月25日時点のWeb公開情報に基づく。Microsoft 365 の機能・ドキュメントは頻繁に更新されるため、実施前に各ソースURLの最新版を確認のこと。
+</footer>
+
+</div>
+</body>
+</html>

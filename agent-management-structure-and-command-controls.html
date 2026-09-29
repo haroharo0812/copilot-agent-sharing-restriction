@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>エージェント共有制限のコマンド実施手段と管理構造 調査報告書</title>
+<style>
+  :root{
+    --navy:#1a2b4a; --navy2:#24385e; --accent:#2e6fd8; --accent-l:#e8f0fc;
+    --ab:#2e6fd8; --ab-l:#e8f0fc; --cs:#c2620a; --cs-l:#fdf0e0;
+    --red:#c0392b; --red-l:#fdeeec; --amber:#b9770e; --amber-l:#fdf5e6;
+    --green:#1e7a45; --green-l:#e9f7ef; --gray:#5a6472; --line:#d9dee6;
+    --bg:#f4f6f9; --card:#ffffff;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:"Yu Gothic UI","Meiryo",sans-serif; background:var(--bg); color:#222; line-height:1.75; font-size:15px;}
+  .wrap{max-width:1120px; margin:0 auto; padding:0 20px 60px;}
+  header{background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 60%,#2e4a7d 100%); color:#fff; padding:38px 20px 30px; margin-bottom:28px;}
+  header .inner{max-width:1120px; margin:0 auto;}
+  header .tag{display:inline-block; background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.35); border-radius:20px; padding:2px 14px; font-size:12.5px; margin-bottom:12px;}
+  header h1{font-size:25px; line-height:1.4; margin-bottom:10px;}
+  header p{font-size:13.5px; opacity:.9;}
+  h2{font-size:20px; color:var(--navy); border-left:6px solid var(--accent); padding-left:12px; margin:46px 0 16px;}
+  h3{font-size:16.5px; color:var(--navy2); margin:28px 0 10px;}
+  h4{font-size:15px; color:var(--navy2); margin:18px 0 8px;}
+  p{margin-bottom:10px;}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px 22px; margin-bottom:18px;}
+  table{width:100%; border-collapse:collapse; margin:12px 0 18px; background:#fff; font-size:13px;}
+  th,td{border:1px solid var(--line); padding:7px 9px; text-align:left; vertical-align:top;}
+  th{background:var(--navy); color:#fff; font-weight:600;}
+  tr:nth-child(even) td{background:#f8fafc;}
+  .callout{border-radius:8px; padding:14px 16px 14px 48px; margin:14px 0; position:relative; font-size:14px;}
+  .callout::before{position:absolute; left:14px; top:12px; font-size:20px;}
+  .co-red{background:var(--red-l); border:1px solid #eec7c2;}
+  .co-red::before{content:"⚠️";}
+  .co-amber{background:var(--amber-l); border:1px solid #f0dcb4;}
+  .co-amber::before{content:"📌";}
+  .co-green{background:var(--green-l); border:1px solid #bfe5cd;}
+  .co-green::before{content:"✅";}
+  .co-blue{background:var(--accent-l); border:1px solid #c3d7f5;}
+  .co-blue::before{content:"💡";}
+  code, .path{background:#eef1f6; border:1px solid #dde3ec; border-radius:4px; padding:1px 6px; font-family:Consolas,"Yu Gothic UI",monospace; font-size:12.5px;}
+  pre{background:#1e2430; color:#dce3ef; border-radius:8px; padding:14px 16px; overflow-x:auto; font-size:12.5px; line-height:1.6; margin:10px 0 16px; font-family:Consolas,monospace;}
+  pre .cm{color:#7d94b8;}
+  ul,ol{margin:6px 0 12px 24px;}
+  li{margin-bottom:5px;}
+  a{color:var(--accent);}
+  .badge{display:inline-block; border-radius:4px; padding:1px 8px; font-size:12px; font-weight:600; white-space:nowrap;}
+  .b-red{background:var(--red-l); color:var(--red);}
+  .b-amber{background:var(--amber-l); color:var(--amber);}
+  .b-green{background:var(--green-l); color:var(--green);}
+  .b-blue{background:var(--accent-l); color:var(--accent);}
+  .b-ab{background:var(--ab-l); color:var(--ab); border:1px solid #c3d7f5;}
+  .b-cs{background:var(--cs-l); color:var(--cs); border:1px solid #f0d3ad;}
+  .toc{background:#fff; border:1px solid var(--line); border-radius:10px; padding:18px 22px; margin-bottom:24px;}
+  .toc ol{margin-left:20px;}
+  .small{font-size:12.5px; color:var(--gray);}
+  .figwrap{background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px; margin:14px 0 22px; overflow-x:auto;}
+  .figcap{font-size:13px; font-weight:600; color:var(--navy); margin:4px 0 10px;}
+  svg text{font-family:"Yu Gothic UI","Meiryo",sans-serif;}
+  footer{margin-top:50px; padding-top:16px; border-top:1px solid var(--line); font-size:12px; color:var(--gray);}
+  @media print{ body{background:#fff;} .card{border-color:#bbb;} header{background:var(--navy);} }
+</style>
+</head>
+<body>
+<header>
+  <div class="inner">
+    <span class="tag">Copilot Studio エージェント共有制限プロジェクト 調査シリーズ第3弾 ｜ 社外秘</span>
+    <h1>エージェント共有制限のコマンドによる実施手段(非公式含む)と<br>M365管理センター×PPAC エージェント管理構造 調査報告書</h1>
+    <p>作成日: 2026年7月28日 ｜ 情報基準日: 2026年7月28日時点の Microsoft Learn・メッセージセンター・検証済みコミュニティ情報 ｜ 前提: E3+全社員 有償 M365 Copilot 割当済み</p>
+  </div>
+</header>
+
+<div class="wrap">
+
+<div class="toc">
+  <h3 style="margin-top:0;">目次</h3>
+  <ol>
+    <li><a href="#s1">本書の位置づけ</a></li>
+    <li><a href="#s2">結論サマリー</a></li>
+    <li><a href="#s3">第1部 ─ コマンドによる共有制限の実施手段(非公式含む)</a></li>
+    <li><a href="#s4">第2部 ─ Agent Builder製 × Copilot Studio製エージェントの管理構造</a></li>
+    <li><a href="#s5">図解1: 管理構造の全体マップ</a> / <a href="#s6">図解2: 個別共有の統制タイムライン</a> / <a href="#s7">統制マトリクス表</a></li>
+    <li><a href="#s8">確認できなかったこと(未確認事項)</a></li>
+    <li><a href="#s9">出典一覧</a></li>
+  </ol>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="s1">1. 本書の位置づけ</h2>
+<div class="card">
+  <p>本書は「エージェント共有制限設定の期待乖離調査」(2026-07-25、仕様確定)、「実運用プラクティス調査」(同日、detect &amp; remediate方針)に続く第3弾です。以下の2点を確定させます。</p>
+  <ol>
+    <li><b>M365管理センター側の共有制限を、GUIではなくコマンド(PowerShell / Graph API / 内部API)で実施・補完する手段</b> ─ 公式・非公式を区別し、コード・権限・リスクまで踏み込む。</li>
+    <li><b>Agent Builder製エージェントと Copilot Studio製エージェントが、M365管理センターと Power Platform 管理センター(PPAC)でどう管理されるかの構造</b> ─ どの設定がどちらの種別に効くかを図解で確定する。</li>
+  </ol>
+  <p class="small">用語: 本書では「<span class="badge b-ab">AB製</span>」= Microsoft 365 Copilot Agent Builder(Copilot Studio lite)で作成したエージェント、「<span class="badge b-cs">CS製</span>」= Copilot Studio フル版(copilotstudio.microsoft.com)で作成したエージェント、と表記します。</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="s2">2. 結論サマリー</h2>
+<div class="card">
+  <table>
+    <tr><th style="width:56px;">#</th><th>結論</th></tr>
+    <tr><td>1</td><td><b>個別共有を「事前に禁止」できるコマンドは、公式・非公式を問わず存在しない。</b>GUIの共有設定(組織全体共有リンクの作成者制限)をコマンドで読み書きする公式APIも文書化されていない。したがってコマンドで実現できるのは<b>「事後の検知と遮断」の自動化・確実化</b>であり、方針(detect &amp; remediate)は変わらない。</td></tr>
+    <tr><td>2</td><td>最有力は <b>Graph「Package Management API」</b>: 棚卸し(List/Get)は <b>v1.0 に昇格済み(GA)</b>だが、<b>肝心の /block・/unblock は依然 beta(preview)で本番利用はサポート対象外、かつ委任権限のみ(完全無人化不可)</b>。さらに2026年5月頃から Learn 全ページに「<b>Microsoft Agent 365 ライセンス必須</b>」の記載が追加された(GA案内のMC1173195には「追加ライセンス不要」とあり<b>記載が矛盾</b>。未保持テナントで403の報告あり=<b>要実機確認</b>)。</td></tr>
+    <tr><td>3</td><td><span class="badge b-cs">CS製</span>に限れば、<b>検疫API(quarantine、Power Platform API・GA・サポート対象)</b>が最も堅い遮断手段。作成者のテスト以外の全チャネルで利用不能にできる。ただし<span class="badge b-ab">AB製</span>には使えない。</td></tr>
+    <tr><td>4</td><td>管理構造の核心: <b>M365管理センターの「共有」設定は AB製のみが対象</b>(公式明記)、<b>PPACマネージド環境の共有制限は「認証必須エージェント」のみ対象</b>(公式明記)で AB製に効くという記載はない。つまり<b>AB製エージェントの「個別ユーザー共有」は、両管理センターのどの事前統制も効かない空白地帯</b>にあり、公式の管理導線は M365管理センターの Agent Registry(棚卸し・ブロック・所有者再割当)= 事後統制に一本化されている。</td></tr>
+    <tr><td>5</td><td>AB製の実体は<b> Power Platform 側の Copilot Studio サービス</b>にあり(environment ID も存在、Dataverse容量は消費しない)、<b>PPACの「インベントリ」にはAB製も表示される</b>。管理は「実体=Power Platform側/統制=M365管理センター側」という<b>ねじれ構造</b>になっており、これが「PPACの共有制限でAB製を止められない」ことの構造的背景。</td></tr>
+    <tr><td>6</td><td>CS製は2026年7月ロールアウトで <b>Microsoft Entra Agent ID の自動作成が必須化</b>(オプトアウト廃止)。エージェントが Entra 上のIDを持ち、条件付きアクセスの対象にできる時代に移行しつつある(AB製への適用は明記なし)。</td></tr>
+  </table>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="s3">3. 第1部 ─ コマンドによる共有制限の実施手段(非公式含む)</h2>
+
+<div class="card">
+  <h3>3-1. 前提: GUI設定の仕様(一次情報で再確認済み)</h3>
+  <ul>
+    <li>英語版 Learn(agent-settings、2026-07-08更新)原文: 「<b>No users</b> - Sharing is disabled at the org level, <b>but users can still share directly with specific individuals</b>.」「<b>Only agents built with Microsoft 365 Copilot Agent Builder are governed by sharing control.</b>」</li>
+    <li>共有仕様(agent-builder-share-manage-agents、2026-05-22更新): 「Changes to admin controls apply only to new sharing actions. <b>Existing shared agents remain accessible</b>...」= 設定変更は<b>新規共有のみに適用、既存共有は失効しない</b>(以前のMC1176373「遡及適用」との記載矛盾は、現行Learnでは「遡及しない」側で確定)。</li>
+  </ul>
+  <p>したがって2026年7月時点でも「個別共有の事前禁止」の公式設定は存在せず、以下はすべて<b>事後対処・迂回手段</b>です。</p>
+
+  <h3>3-2. 手段の全体比較</h3>
+  <table>
+    <tr><th>手段</th><th style="width:110px;">対象</th><th style="width:120px;">公式/非公式</th><th style="width:130px;">サポート</th><th style="width:100px;">将来変更リスク</th></tr>
+    <tr><td>① Package Management API ─ List/Get(棚卸し)</td><td><span class="badge b-ab">AB製</span> <span class="badge b-cs">CS製</span></td><td>公式 <b>GA(v1.0)</b></td><td>対象 ※Agent 365ライセンス要件に注意</td><td>中</td></tr>
+    <tr><td>① Package Management API ─ /block・/unblock(遮断)</td><td><span class="badge b-ab">AB製</span> <span class="badge b-cs">CS製</span></td><td>公式 <b>beta(preview)</b></td><td><b>本番利用はサポート対象外</b>(beta明文)</td><td>高(委任のみ)</td></tr>
+    <tr><td>② 管理センター内部API(nodoc カタログ)</td><td>─</td><td><b>非公開・非公式</b></td><td>完全に対象外</td><td>最高</td></tr>
+    <tr><td>③ Teamsアプリ集中管理(Update-M365TeamsApp)</td><td>カタログ掲載アプリ/エージェント</td><td>公式 GA</td><td>対象</td><td>低 ※個別共有エージェントへの適用範囲が不明確</td></tr>
+    <tr><td>④ サービスプラン無効化(作成入口の抑止)</td><td>作成行為</td><td>公式 GA</td><td>対象</td><td>低 ※60日試用の抜け穴/<b>当社方針ではNG</b></td></tr>
+    <tr><td>⑤ 検疫API(botQuarantine)</td><td><span class="badge b-cs">CS製のみ</span></td><td>公式 <b>GA</b></td><td>対象</td><td>低</td></tr>
+  </table>
+
+  <h3>3-3. 手段① Graph「Package Management API」─ 棚卸し(GA)+事後ブロック(beta)</h3>
+  <p>M365管理センターの Agent Registry の裏側にあるAPI(旧称 Agent 365 API)。<b>検知→遮断の半自動化の本命</b>です。</p>
+  <pre><span class="cm"># 接続(block は委任権限のみ)</span>
+Connect-MgGraph -Scopes "CopilotPackages.ReadWrite.All"
+
+<span class="cm"># 棚卸し: v1.0 (GA)。エージェントに絞るには supportedHosts フィルター</span>
+GET https://graph.microsoft.com/v1.0/copilot/admin/catalog/packages?$filter=supportedHosts/any(h:h eq 'Copilot')
+
+<span class="cm"># 個別共有エージェントの抽出(type=shared はクライアント側フィルター推奨)</span>
+$packages = (Invoke-MgGraphRequest -Method GET `
+  -Uri "https://graph.microsoft.com/beta/copilot/admin/catalog/packages?`$filter=supportedHosts/any(h:h eq 'Copilot')").value
+$shared = $packages | Where-Object { $_.type -eq "shared" -and -not $_.isBlocked }
+
+<span class="cm"># 遮断/解除(beta のみ・preview。成功時 204 No Content)</span>
+foreach ($p in $shared) {
+  Invoke-MgGraphRequest -Method POST `
+    -Uri "https://graph.microsoft.com/beta/copilot/admin/catalog/packages/$($p.id)/block"
+}</pre>
+  <table>
+    <tr><th style="width:210px;">項目</th><th>現行仕様(2026年7月時点)</th></tr>
+    <tr><td>List / Get</td><td><b>v1.0 昇格済み(GA)</b>。MC1173195(2026年4月中旬〜5月上旬ロールアウト)。</td></tr>
+    <tr><td>block / unblock / update / reassign</td><td><b>beta(preview)のまま</b>。API概要ページに「(preview)」表記。</td></tr>
+    <tr><td>必要権限</td><td>List/Get: <code>CopilotPackages.Read.All</code> または <code>ReadWrite.All</code>(委任・アプリケーション両対応に更新済み。ただしMichev実測2026-04ではアプリ権限はLISTのみ動作・個別GETは424)。<b>block/unblock: 委任のみ</b>(Learn 2026-07-01更新で「Application: Not available」確認)=<b>完全無人の自動化は不可</b>。</td></tr>
+    <tr><td>必要ロール</td><td><b>AI Administrator</b>(取得済みロール申請書の対象と整合)。</td></tr>
+    <tr><td>ライセンス</td><td>Learn全ページに「<b>Microsoft Agent 365 ライセンス必須</b>」のImportant表記(2026年5月頃追加。未保持で403の報告)。一方GA案内MC1173195には「既存M365ライセンスで利用可・追加不要」の記述が残り<b>矛盾</b>。→ <b>当社テナント(E3+M365 Copilot)での実挙動は要実機確認</b>。</td></tr>
+    <tr><td>block の効果</td><td>公式定義は「組織全体でそのエージェントを<b>誰も使用できなくする</b>」。個別共有済みユーザーもリンク経由の実利用が不能になる(=リンクは実質無効化。ただし「リンクを無効化する」という明文はなし)。</td></tr>
+    <tr><td>サーバー側 $filter</td><td>文書化されているのは supportedHosts / elementTypes / lastModifiedDateTime / platform のみ。<b><code>type eq 'shared'</code> は現行フィルター一覧に無い</b>ためクライアント側で絞る。</td></tr>
+    <tr><td>信頼性の警告</td><td>Michev実測: 2026-04にblock/unblock/reassign不動作、2026-05にPATCHが204を返すのに未反映・reassign失敗を報告。<b>確実性はGUI(Agent Registry)&gt;API</b>。</td></tr>
+  </table>
+  <div class="callout co-red"><b>できないことの明確化:</b>このAPIにあるのは list / get / update / block / unblock / reassign のみで、<b>「共有行為を禁止する」「共有の発生を防ぐ」操作は存在しません</b>。あくまで「共有されたものを見つけて事後に殺す」APIです。また beta エンドポイントは「本番アプリでの利用はサポートされない」と明文化されています。</div>
+
+  <h3>3-4. 手段② 「共有」設定そのものをコマンドで操作する手段</h3>
+  <ul>
+    <li><b>公式手段: 存在しない。</b>この設定(組織全体共有リンクの作成者制限)を読み書きする Graph API / PowerShell コマンドレットは Microsoft Learn 上に一切文書化されていない。</li>
+    <li><b>非公式手段(参考・非推奨):</b> コミュニティサイト <b>nodoc</b>(nathanmcnulty.com)が <code>admin.cloud.microsoft</code> 配下の<b>非公開ポータルAPI 299オペレーション</b>をカタログ化しており、「Copilot controls」「Agent settings」を含むと明記。認証はポータルのセッションCookie+カスタムヘッダー。サイト自身が「undocumented, unsupported by Microsoft, may change without notice」と警告。当該共有設定の具体的エンドポイントパスまでは今回未確認。</li>
+  </ul>
+  <div class="callout co-amber"><b>重要:</b>仮に内部APIで設定を書き換えられても、<b>設定自体の仕様上の限界(個別共有は制御対象外)は変わらない</b>ため、本件の目的には効きません。「設定のコマンド化」に価値があるのは構成管理(IaC的な設定の読み取り・ドリフト検知)まで、と割り切るのが妥当です。</div>
+
+  <h3>3-5. 手段③ Teamsアプリ集中管理(app centric management)経由のブロック</h3>
+  <pre><span class="cm"># MicrosoftTeams モジュール(GA・サポート対象)</span>
+Connect-MicrosoftTeams
+Get-AllM365TeamsApps                                  <span class="cm"># カタログ全アプリ+可用性</span>
+Update-M365TeamsApp -Id &lt;appId&gt; -AppAssignmentType Noone      <span class="cm"># 可用性を「なし」に</span>
+Update-M365TeamsApp -Id &lt;appId&gt; -IsBlocked $true              <span class="cm"># ブロック</span>
+Update-M365TeamsApp -Id &lt;appId&gt; -AppAssignmentType UsersAndGroups `
+  -OperationType Add -Users &lt;userIds&gt; -Groups &lt;groupIds&gt;     <span class="cm"># 特定ユーザーに限定</span></pre>
+  <ul>
+    <li>公式に「apps <b>and copilot agents</b>」をアプリ単位(Everyone / Specific users or groups / No one)で制御すると明記。一括更新はGUI不可・<b>PowerShellなら可</b>とLearnに明記。統合管理(UAM)移行済みテナントでは M365管理センター⇔Teams管理センターの設定が相互同期。反映は最大24時間(まれに最大6日)。</li>
+    <li><b>限界:</b>確実に効くのは「カタログに載る」アプリ/エージェント(組織公開・Microsoft製・外部製)。<b>個人が個別共有した「Shared by creator」エージェントがこの管理対象に現れるかは公式明文がない</b>(未確認事項)。個別共有エージェントの公式管理導線は Agent Registry(手段①)。</li>
+  </ul>
+
+  <h3>3-6. 手段④ サービスプラン無効化(参考・当社方針ではNG)</h3>
+  <p class="small">全社Premium推進方針と矛盾するため当社では採用しない(第2弾調査で確定済み)が、手段としての正確な情報を記録する。</p>
+  <ul>
+    <li>M365 Copilotライセンス内の該当プラン: 表示名「<b>Copilot Studio in Copilot for Microsoft 365</b>」/ プラン名 <code>COPILOT_STUDIO_IN_COPILOT_FOR_M365</code> / GUID <code>fe6c28b3-d468-44ea-bbd0-a10a5167435c</code>。<code>Set-MgUserLicense</code> の DisabledPlans で無効化。</li>
+    <li><b>抜け穴(office365itpros指摘):</b>プランを外しても「<b>60日試用にサインインできてしまう</b>」。完全に塞ぐには MSCommerce(<code>Update-MSCommerceProductPolicy</code>)でセルフサービス試用/購入の遮断を併用する必要がある(既報のPP運用統制=<code>Remove-AllowedConsentPlans</code>系と同じ思想)。</li>
+    <li>効果は「作成入口の抑止」であり、既存エージェント・既存共有には無関係。</li>
+  </ul>
+
+  <h3>3-7. 手段⑤ 検疫API(CS製のみ・GA)/ DLP / 半自動化パターン</h3>
+  <h4>検疫(quarantine)API ─ CS製エージェントの最も堅い遮断手段</h4>
+  <pre>GET  https://api.powerplatform.com/copilotstudio/environments/{EnvironmentId}/bots/{BotId}/api/botQuarantine?api-version=1
+POST https://api.powerplatform.com/copilotstudio/environments/{EnvironmentId}/bots/{BotId}/api/botQuarantine/SetAsQuarantined?api-version=1
+POST https://api.powerplatform.com/copilotstudio/environments/{EnvironmentId}/bots/{BotId}/api/botQuarantine/SetAsUnquarantined?api-version=1</pre>
+  <ul>
+    <li>必要ロール: グローバル管理者 / <b>AI Administrator</b> / Power Platform 管理者。アプリ登録スコープ <code>CopilotStudio.AdminActions.Invoke</code>。</li>
+    <li>効果: 作成者のテストを除き<b>全チャネルで利用不能</b>(個別共有済みでも実利用を止められる)。<b>公式・GA・サポート対象</b>。</li>
+    <li>限界: <b>Copilot Studio(Dataverse上のbot)のみ</b>。AB製は対象外。classic chatbot は405。なお M365管理センター側の管理アクションは Power Platform Firewall が active enforcement の環境では失敗する(Learn明記)。その場合の公式回避策がこのAPI直叩き。</li>
+  </ul>
+  <h4>DLP(参考)</h4>
+  <ul>
+    <li>CS製には Power Platform DLP(認証なしチャット禁止/ナレッジ3種/HTTP/チャネル公開ブロック等・全テナント強制適用済み)が効く。<b>AB製の個別共有そのものはDLPの制御対象外</b>。Purview は機微データアクセスをリスク信号として表示するのみで共有ブロック機能ではない。</li>
+  </ul>
+  <h4>推奨する半自動運用(detect &amp; remediate の具体化)</h4>
+  <div class="callout co-green">
+    <b>週次(または日次)ジョブ:</b>①委任トークンで <code>GET /v1.0(または beta)/copilot/admin/catalog/packages</code> を取得(GA側で棚卸し) → ②<code>type = shared</code> の新規出現を前回スナップショットと差分 → ③承認リスト外を<b>まずGUI(Agent Registry)でBlock</b>(APIのblockはbeta・不動作報告があるため、件数が多い時のみAPIブロックを併用) → ④結果を台帳に記録。<b>blockが委任のみ=完全無人化は不可</b>のため、「自動検知+ワンクリック遮断(半自動)」が現実解(第2弾調査の結論を維持・強化)。監査側は Purview の <code>AgentAdminActivity</code> / <code>AgentSettingsAdminActivity</code>(ワークロード M365AdminCenter、<code>Search-UnifiedAuditLog</code> または Graph auditLog queries で取得、保持180日/E5=365日)で管理操作の証跡を補完。ただし「個別共有の実施」を直接示す監査イベント名は確認できていない。
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="s4">4. 第2部 ─ Agent Builder製 × Copilot Studio製エージェントの管理構造</h2>
+
+<div class="card">
+  <h3>4-1. <span class="badge b-ab">AB製</span> の実体と格納場所 ─ 「実体はPower Platform、統制はM365」のねじれ</h3>
+  <ul>
+    <li>Agent Builder は<b>宣言型エージェント専用</b>の簡易作成ツール(M365 Copilotアプリ内で動作)。バックエンドは<b>Copilot Studioプラットフォームが処理</b>し、必須エンドポイントは <code>*.api.powerplatform.com</code>。つまり<b>実体はPower Platform側のCopilot Studioサービスに保存</b>される。ただし「<b>テナントのDataverseストレージ枠を消費しない</b>」と公式明記。</li>
+    <li>AB製エージェントには <b>agent ID・environment ID が存在</b>(サポート依頼時にenvironment IDの提出を求められる=裏側でPower Platform環境に紐づく)。Copilot Studioフル版UIに「Microsoft 365 Copilot Chat環境」が表示されないのは公式仕様(「<b>課金管理用の環境であり、フル版でのエージェント作成用ではない</b>」)。※「AB製がこの専用環境に格納される」との明示はLearnに無く、非公式ブログ情報のみ(未確認事項)。類例として、Workflowsエージェントは「テナントごと1つの隠しPower Platform環境」に格納されると公式明記あり。</li>
+    <li><b>PPACの「Power Platform インベントリ」にはAB製も表示される</b>(CS製全量+AB製全量、下書き含む。Global Reader / AI Administrator / AI Reader で閲覧可)= 棚卸しはPPAC側でも可能。</li>
+    <li>共有オプションは3種: <b>①自分のみ(既定)/②特定ユーザー・グループ・チーム/③組織内の誰でも(共有リンク)</b>。共有とは別に「組織カタログへの提出→管理者承認→Agent Storeの Built by your org 掲載」の経路がある。共有状態はM365管理センターの <b>Agent Registry</b>(Shared by creator)に現れ、管理者は<b>ブロック/削除/所有者再割り当て</b>(退職者対応)ができる。</li>
+    <li>AB製はフル版に「コピー」して昇格可能(コピー後はDataverse+ソリューション管理のCS製になる)。</li>
+    <li>ライセンス: <b>M365 Copilot USLにAB製の利用が含まれる</b>(全社割当済みの当社では追加費用なし)。</li>
+  </ul>
+
+  <h3>4-2. <span class="badge b-cs">CS製</span> の実体と格納場所 ─ 環境+Dataverse+チャネル公開</h3>
+  <ul>
+    <li>エージェントは <b>Power Platform 環境に格納</b>(Dataverse必須、ソリューションによるALM可)。環境管理(環境グループ/ルール、既定環境の作成制御、environment routing)が統制の基盤。</li>
+    <li>「Teams and Microsoft 365 Copilot」チャネルに接続すると <b>Teamsアプリパッケージ(app manifest .zip)</b>が生成され、配布は4経路: ①インストールリンク(共有済みユーザーのみ)②Teamsストア「Built with Power Platform」枠(共有済みユーザーのみに表示)③「<b>Show to everyone in my org</b>」→<b>管理者承認</b>→ストア「Built for your org / Built by your org」掲載(承認後の掲載/削除は管理者のみ)④.zip手動サイドロード。</li>
+    <li>承認は M365管理センターの <b>Requested agents</b>(Agent Registry)に出現し管理者が承認/却下。Teams管理センター「Manage apps」でも管理(UAM統合テナントでは両センターの設定が自動同期)。再承認が必要なのはメタデータ変更時のみ。</li>
+    <li>Web/SharePoint/WhatsApp等の<b>他チャネルはM365側の承認を経ない</b> → 統制は環境+<b>Power Platform DLP(チャネル公開ブロック等)</b>+認証設定で行う。</li>
+    <li><b>2026年7月ロールアウトで Entra Agent ID の自動作成が必須化</b>(オプトアウト廃止)。作成時にIDが作られ削除で連動削除、公開時にコネクタ権限がAPI permissionとして付与され、<b>Entra条件付きアクセスの対象にできる</b>。サインインログもEntra側に記録される。</li>
+    <li>ライセンス: Copilot Credits(容量パック/従量課金)。ただし<b>Teams・SharePoint・M365 Copilot向けにCS製を作った場合、M365 Copilotライセンス保持者の利用は追加課金なし</b>(classic/generative answers・Graphグラウンディングはメーター非消費)= 全員Copilot保有の当社は社内利用の範囲で追加費用が生じにくい。</li>
+  </ul>
+
+  <h3>4-3. M365管理センター側の管理面(「エージェント」ノード = Copilot Control System)</h3>
+  <table>
+    <tr><th style="width:250px;">設定/機能</th><th>内容</th><th style="width:170px;">効く対象</th></tr>
+    <tr><td>User access(ユーザーアクセス)</td><td>エージェントを利用できるユーザーの制御(All/No/Specific)。Researcher/Analystはコアチャット扱いで対象外。</td><td><span class="badge b-ab">AB製</span> <span class="badge b-cs">CS製(ストア配布分)</span></td></tr>
+    <tr><td>Allowed agent types(許可する種類)</td><td>Microsoft製/自組織製/外部パブリッシャー製の3カテゴリでストア表示・インストールを制御。</td><td>カタログ全体</td></tr>
+    <tr><td><b>Sharing(共有)</b></td><td>組織全体共有リンクの<b>作成者</b>制限。<b>「Agent Builder製のみが対象」と公式明記</b>。個別共有は制御対象外・既存共有に遡及しない。</td><td><span class="badge b-ab">AB製のみ</span></td></tr>
+    <tr><td>Agent management rules(管理ルール)</td><td>現時点の対応シナリオは①Microsoft製エージェントの一括インストール ②<b>所有者不在エージェントの上司への一括再割当(AB製のみ対応)</b>。</td><td>①全般 ②AB製のみ</td></tr>
+    <tr><td>Security/Policy templates</td><td>新規エージェント向けプリセットポリシー(Agent 365)。新規アクティベーション時のみ・共有制御ポリシーは無し(第2弾調査と整合)。</td><td>新規全般</td></tr>
+    <tr><td><b>Agent Registry(レジストリ)</b></td><td>全エージェント棚卸し。種別(Microsoft/External/Published by your org/<b>Shared by creator</b>)・Platform列・Channel列・Data source列、CSV/Excelエクスポート、<b>ブロック・削除・所有者再割当・ピン留め</b>、Agents at risk(Entra Agent ID無し=Shadow agent判定含む)。裏APIが手段①。</td><td><span class="badge b-ab">AB製</span> <span class="badge b-cs">CS製(登録分)</span></td></tr>
+    <tr><td>Requested agents(承認)</td><td>組織カタログ/ストアへの掲載承認。Teams管理センターとUAMで同期。</td><td>提出されたもの全般</td></tr>
+  </table>
+
+  <h3>4-4. PPAC側の管理面</h3>
+  <table>
+    <tr><th style="width:250px;">設定/機能</th><th>内容</th><th style="width:170px;">効く対象</th></tr>
+    <tr><td>環境管理・環境グループ/ルール</td><td>実体格納先の統制(作成制御・routing・バックアップ)。</td><td><span class="badge b-cs">CS製</span>(AB製の環境は非表示・操作不可)</td></tr>
+    <tr><td><b>マネージド環境の共有制限</b></td><td>エージェント共有ルール4種(編集者/閲覧者/個人限定/人数上限)。<b>「認証必須(authentication required)エージェントのみ対象」と公式明記</b>。適用まで最大1時間・既存アクセスに遡及せず。<b>AB製が対象になる記載は無い</b>。</td><td><span class="badge b-cs">CS製(認証必須のみ)</span></td></tr>
+    <tr><td>Power Platform DLP(データポリシー)</td><td>認証なしチャット禁止/ナレッジ3種ブロック/HTTP/スキル/<b>チャネル公開ブロック(Teams+M365チャネル含む6種)</b>/トリガー/コネクタ・MCPツール。2025年以降<b>全テナント強制適用</b>・リアルタイム。</td><td><span class="badge b-cs">CS製</span>(AB製への適用は公式明記なし)</td></tr>
+    <tr><td><b>Power Platform インベントリ</b></td><td><b>CS製全量+AB製全量</b>+agent flows+Workflows(下書き含む・1st party/ISV製は含まない)。コネクタ利用インベントリ(preview)。API/ARGでプログラムアクセス可。</td><td><span class="badge b-ab">AB製</span> <span class="badge b-cs">CS製</span></td></tr>
+    <tr><td>Copilotハブ / テナント設定</td><td>導入状況の集約画面。Copilot Studio関連テナント設定。</td><td>全般</td></tr>
+    <tr><td>Copilot Credits / 従量課金管理</td><td>容量割当・PAYG課金ポリシー(コスト事故の入口として既報)。</td><td><span class="badge b-cs">CS製</span>(AB製はPAYG設定時のみ)</td></tr>
+  </table>
+
+  <h3>4-5. 監査の対応関係(要点)</h3>
+  <ul>
+    <li>CS製: Purview監査が既定で有効(作成/公開/共有等のauthoringイベント+利用の<code>CopilotInteraction</code>。会話本文は非記録=既報の二層構造と整合)。</li>
+    <li>AB製: M365の標準監査ログ・アクティビティレポート・Purview DLP(M365 Copilotロケーション)・保持ポリシーの対象と明記。</li>
+    <li>管理操作: <code>AgentAdminActivity</code> / <code>AgentSettingsAdminActivity</code>(ワークロードM365AdminCenter)。prebuilt/サードパーティ/SharePointエージェントは未収載との報告(2026-02時点)。</li>
+  </ul>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="s5">5. 図解1 ─ 管理構造の全体マップ</h2>
+<div class="figwrap">
+  <p class="figcap">図1: エージェント2系統の「作成 → 実体 → 配布」と、それを取り巻く6つの管理プレーン(● = 効く対象)</p>
+  <svg viewBox="0 0 1080 800" xmlns="http://www.w3.org/2000/svg" style="min-width:900px; width:100%; height:auto;">
+    <defs>
+      <marker id="arw" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8894a8"/></marker>
+    </defs>
+    <!-- レーン背景 -->
+    <rect x="10" y="34" width="1060" height="212" rx="10" fill="#e8f0fc" opacity="0.55"/>
+    <rect x="10" y="258" width="1060" height="232" rx="10" fill="#fdf0e0" opacity="0.55"/>
+    <text x="24" y="58" font-size="15" font-weight="bold" fill="#2e6fd8">Agent Builder 製(AB製)</text>
+    <text x="24" y="282" font-size="15" font-weight="bold" fill="#c2620a">Copilot Studio フル版製(CS製)</text>
+
+    <!-- AB レーン -->
+    <rect x="24" y="80" width="200" height="120" rx="8" fill="#fff" stroke="#2e6fd8" stroke-width="1.6"/>
+    <text x="124" y="104" font-size="13" font-weight="bold" fill="#1a2b4a" text-anchor="middle">作成</text>
+    <text x="124" y="126" font-size="11.5" fill="#333" text-anchor="middle">M365 Copilot アプリ内</text>
+    <text x="124" y="144" font-size="11.5" fill="#333" text-anchor="middle">(Copilot Studio lite)</text>
+    <text x="124" y="162" font-size="11.5" fill="#333" text-anchor="middle">宣言型エージェント専用</text>
+    <text x="124" y="180" font-size="11" fill="#5a6472" text-anchor="middle">利用は M365 Copilot USL に含む</text>
+
+    <line x1="224" y1="140" x2="286" y2="140" stroke="#8894a8" stroke-width="1.6" marker-end="url(#arw)"/>
+
+    <rect x="288" y="80" width="264" height="140" rx="8" fill="#fff" stroke="#2e6fd8" stroke-width="1.6"/>
+    <text x="420" y="104" font-size="13" font-weight="bold" fill="#1a2b4a" text-anchor="middle">実体(格納)</text>
+    <text x="420" y="126" font-size="11.5" fill="#333" text-anchor="middle">Power Platform 側の Copilot Studio</text>
+    <text x="420" y="143" font-size="11.5" fill="#333" text-anchor="middle">サービスに保存(*.api.powerplatform.com)</text>
+    <text x="420" y="160" font-size="11.5" fill="#333" text-anchor="middle">Dataverse 容量は消費しない</text>
+    <text x="420" y="177" font-size="11.5" fill="#333" text-anchor="middle">agent ID / environment ID あり</text>
+    <text x="420" y="196" font-size="10.5" fill="#c0392b" text-anchor="middle">フル版UIに環境は非表示(課金管理用と公式記載)</text>
+
+    <line x1="552" y1="140" x2="614" y2="140" stroke="#8894a8" stroke-width="1.6" marker-end="url(#arw)"/>
+
+    <rect x="616" y="72" width="444" height="164" rx="8" fill="#fff" stroke="#2e6fd8" stroke-width="1.6"/>
+    <text x="838" y="94" font-size="13" font-weight="bold" fill="#1a2b4a" text-anchor="middle">配布・共有(3+1経路)</text>
+    <rect x="630" y="106" width="200" height="34" rx="5" fill="#eef4fd" stroke="#c3d7f5"/>
+    <text x="730" y="127" font-size="11" fill="#333" text-anchor="middle">自分のみ(既定)</text>
+    <rect x="846" y="106" width="200" height="34" rx="5" fill="#fdeeec" stroke="#eec7c2"/>
+    <text x="946" y="120" font-size="11" fill="#c0392b" text-anchor="middle" font-weight="bold">特定ユーザー・グループ共有</text>
+    <text x="946" y="134" font-size="9.5" fill="#c0392b" text-anchor="middle">← 事前統制が存在しない空白地帯</text>
+    <rect x="630" y="148" width="200" height="34" rx="5" fill="#fdf5e6" stroke="#f0dcb4"/>
+    <text x="730" y="162" font-size="11" fill="#333" text-anchor="middle">組織全体 共有リンク</text>
+    <text x="730" y="176" font-size="9.5" fill="#5a6472" text-anchor="middle">「共有」設定で作成者を制限可(唯一)</text>
+    <rect x="846" y="148" width="200" height="34" rx="5" fill="#e9f7ef" stroke="#bfe5cd"/>
+    <text x="946" y="162" font-size="11" fill="#333" text-anchor="middle">組織カタログ提出</text>
+    <text x="946" y="176" font-size="9.5" fill="#5a6472" text-anchor="middle">管理者承認 → Agent Store 掲載</text>
+    <text x="838" y="222" font-size="10.5" fill="#5a6472" text-anchor="middle">共有状態は M365管理C「Agent Registry(Shared by creator)」に出現 → ブロック/削除/所有者再割当(事後)</text>
+
+    <!-- CS レーン -->
+    <rect x="24" y="304" width="200" height="140" rx="8" fill="#fff" stroke="#c2620a" stroke-width="1.6"/>
+    <text x="124" y="328" font-size="13" font-weight="bold" fill="#1a2b4a" text-anchor="middle">作成</text>
+    <text x="124" y="350" font-size="11.5" fill="#333" text-anchor="middle">copilotstudio.microsoft.com</text>
+    <text x="124" y="368" font-size="11.5" fill="#333" text-anchor="middle">フル機能(生成オーケストレーション/</text>
+    <text x="124" y="386" font-size="11.5" fill="#333" text-anchor="middle">コネクタ/MCP/マルチエージェント)</text>
+    <text x="124" y="408" font-size="10.5" fill="#5a6472" text-anchor="middle">AB製から「コピー」で昇格可</text>
+    <text x="124" y="426" font-size="10.5" fill="#5a6472" text-anchor="middle">(以後は Dataverse+ソリューション)</text>
+
+    <line x1="224" y1="374" x2="286" y2="374" stroke="#8894a8" stroke-width="1.6" marker-end="url(#arw)"/>
+
+    <rect x="288" y="304" width="264" height="140" rx="8" fill="#fff" stroke="#c2620a" stroke-width="1.6"/>
+    <text x="420" y="328" font-size="13" font-weight="bold" fill="#1a2b4a" text-anchor="middle">実体(格納)</text>
+    <text x="420" y="350" font-size="11.5" fill="#333" text-anchor="middle">Power Platform 環境に格納</text>
+    <text x="420" y="367" font-size="11.5" fill="#333" text-anchor="middle">(Dataverse 必須・ソリューション ALM)</text>
+    <text x="420" y="389" font-size="11" fill="#1e7a45" text-anchor="middle" font-weight="bold">2026/7〜 Entra Agent ID 自動作成が必須化</text>
+    <text x="420" y="406" font-size="10.5" fill="#5a6472" text-anchor="middle">(条件付きアクセス対象化・サインインログ)</text>
+    <text x="420" y="426" font-size="10.5" fill="#5a6472" text-anchor="middle">共有=Editor/Viewer(Copilot Studio内)</text>
+
+    <line x1="552" y1="374" x2="614" y2="374" stroke="#8894a8" stroke-width="1.6" marker-end="url(#arw)"/>
+
+    <rect x="616" y="296" width="444" height="184" rx="8" fill="#fff" stroke="#c2620a" stroke-width="1.6"/>
+    <text x="838" y="318" font-size="13" font-weight="bold" fill="#1a2b4a" text-anchor="middle">チャネル公開</text>
+    <rect x="630" y="330" width="416" height="62" rx="5" fill="#fdf0e0" stroke="#f0d3ad"/>
+    <text x="838" y="348" font-size="11" fill="#333" text-anchor="middle" font-weight="bold">Teams / M365 Copilot チャネル → アプリパッケージ(.zip)生成</text>
+    <text x="838" y="365" font-size="10.5" fill="#333" text-anchor="middle">①インストールリンク ②ストア(共有済みユーザーのみ表示) </text>
+    <text x="838" y="382" font-size="10.5" fill="#333" text-anchor="middle">③「Show to everyone」→ 管理者承認 → 組織ストア掲載 ④手動サイドロード</text>
+    <rect x="630" y="402" width="416" height="48" rx="5" fill="#f2f4f8" stroke="#d9dee6"/>
+    <text x="838" y="420" font-size="11" fill="#333" text-anchor="middle" font-weight="bold">Web / SharePoint / WhatsApp 等の他チャネル</text>
+    <text x="838" y="437" font-size="10.5" fill="#5a6472" text-anchor="middle">M365側の承認を経ない → 環境+DLP(チャネル公開ブロック)+認証設定で統制</text>
+    <text x="838" y="468" font-size="10.5" fill="#5a6472" text-anchor="middle">共有=Copilot Studio の Editor/Viewer 共有(マネージド環境の共有制限の対象)</text>
+
+    <!-- 管理プレーン -->
+    <text x="24" y="522" font-size="15" font-weight="bold" fill="#1a2b4a">管理プレーン(● = 効く対象)</text>
+    <!-- box template: 6 boxes 168w -->
+    <g>
+      <rect x="14" y="536" width="168" height="248" rx="8" fill="#fff" stroke="#1a2b4a" stroke-width="1.6"/>
+      <rect x="14" y="536" width="168" height="30" rx="8" fill="#1a2b4a"/>
+      <text x="98" y="556" font-size="12" fill="#fff" text-anchor="middle" font-weight="bold">M365 管理センター</text>
+      <text x="24" y="584" font-size="10.5" fill="#333">User access</text><text x="160" y="584" font-size="10.5" text-anchor="end"><tspan fill="#2e6fd8">●</tspan><tspan fill="#c2620a">●</tspan></text>
+      <text x="24" y="602" font-size="10.5" fill="#333">許可する種類</text><text x="160" y="602" font-size="10.5" text-anchor="end"><tspan fill="#2e6fd8">●</tspan><tspan fill="#c2620a">●</tspan></text>
+      <text x="24" y="620" font-size="10.5" fill="#c0392b" font-weight="bold">共有設定(組織全体リンク)</text><text x="160" y="620" font-size="10.5" text-anchor="end"><tspan fill="#2e6fd8">●</tspan><tspan fill="#aab2bf">✕</tspan></text>
+      <text x="24" y="636" font-size="9" fill="#c0392b">AB製のみ・個別共有は対象外</text>
+      <text x="24" y="656" font-size="10.5" fill="#333">管理ルール(所有者再割当)</text><text x="160" y="656" font-size="10.5" text-anchor="end"><tspan fill="#2e6fd8">●</tspan></text>
+      <text x="24" y="674" font-size="10.5" fill="#333">Agent Registry 棚卸し</text><text x="160" y="674" font-size="10.5" text-anchor="end"><tspan fill="#2e6fd8">●</tspan><tspan fill="#c2620a">●</tspan></text>
+      <text x="24" y="692" font-size="10.5" fill="#333">ブロック/削除/再割当</text><text x="160" y="692" font-size="10.5" text-anchor="end"><tspan fill="#2e6fd8">●</tspan><tspan fill="#c2620a">●</tspan></text>
+      <text x="24" y="710" font-size="10.5" fill="#333">Requested agents 承認</text><text x="160" y="710" font-size="10.5" text-anchor="end"><tspan fill="#2e6fd8">●</tspan><tspan fill="#c2620a">●</tspan></text>
+      <text x="24" y="728" font-size="10.5" fill="#333">Agents at risk</text><text x="160" y="728" font-size="10.5" text-anchor="end"><tspan fill="#2e6fd8">●</tspan><tspan fill="#c2620a">●</tspan></text>
+    </g>
+    <g>
+      <rect x="192" y="536" width="168" height="248" rx="8" fill="#fff" stroke="#1a2b4a" stroke-width="1.6"/>
+      <rect x="192" y="536" width="168" height="30" rx="8" fill="#1a2b4a"/>
+      <text x="276" y="556" font-size="12" fill="#fff" text-anchor="middle" font-weight="bold">Teams 管理センター</text>
+      <text x="202" y="584" font-size="10.5" fill="#333">Manage apps</text><text x="338" y="584" font-size="10.5" text-anchor="end"><tspan fill="#c2620a">●</tspan></text>
+      <text x="202" y="602" font-size="10.5" fill="#333">アプリ集中管理(ACM)</text><text x="338" y="602" font-size="10.5" text-anchor="end"><tspan fill="#c2620a">●</tspan></text>
+      <text x="202" y="620" font-size="9.5" fill="#5a6472">Update-M365TeamsApp で</text>
+      <text x="202" y="634" font-size="9.5" fill="#5a6472">一括ブロック/割当変更可</text>
+      <text x="202" y="656" font-size="9.5" fill="#5a6472">UAM統合でM365管理Cと同期</text>
+      <text x="202" y="678" font-size="9.5" fill="#c0392b">個別共有(Shared by creator)の</text>
+      <text x="202" y="692" font-size="9.5" fill="#c0392b">出現有無は明文なし(未確認)</text>
+    </g>
+    <g>
+      <rect x="370" y="536" width="182" height="248" rx="8" fill="#fff" stroke="#1a2b4a" stroke-width="1.6"/>
+      <rect x="370" y="536" width="182" height="30" rx="8" fill="#1a2b4a"/>
+      <text x="461" y="556" font-size="12" fill="#fff" text-anchor="middle" font-weight="bold">PPAC</text>
+      <text x="380" y="584" font-size="10.5" fill="#333">環境管理/環境グループ</text><text x="540" y="584" font-size="10.5" text-anchor="end"><tspan fill="#c2620a">●</tspan></text>
+      <text x="380" y="604" font-size="10.5" fill="#c0392b" font-weight="bold">マネージド環境 共有制限</text><text x="540" y="604" font-size="10.5" text-anchor="end"><tspan fill="#aab2bf">✕</tspan><tspan fill="#c2620a">●</tspan></text>
+      <text x="380" y="618" font-size="9" fill="#c0392b">認証必須エージェントのみ・AB製記載なし</text>
+      <text x="380" y="638" font-size="10.5" fill="#333">DLP(チャネル/ナレッジ/HTTP)</text><text x="540" y="638" font-size="10.5" text-anchor="end"><tspan fill="#8894a8">?</tspan><tspan fill="#c2620a">●</tspan></text>
+      <text x="380" y="652" font-size="9" fill="#5a6472">AB製への適用は公式明記なし</text>
+      <text x="380" y="672" font-size="10.5" fill="#333">インベントリ(棚卸し)</text><text x="540" y="672" font-size="10.5" text-anchor="end"><tspan fill="#2e6fd8">●</tspan><tspan fill="#c2620a">●</tspan></text>
+      <text x="380" y="690" font-size="10.5" fill="#333">Credits/従量課金管理</text><text x="540" y="690" font-size="10.5" text-anchor="end"><tspan fill="#c2620a">●</tspan></text>
+      <text x="380" y="710" font-size="10.5" fill="#333">検疫API(GA・全チャネル停止)</text><text x="540" y="710" font-size="10.5" text-anchor="end"><tspan fill="#c2620a">●</tspan></text>
+      <text x="380" y="726" font-size="9" fill="#5a6472">AB製の環境は非表示・操作不可</text>
+    </g>
+    <g>
+      <rect x="562" y="536" width="162" height="248" rx="8" fill="#fff" stroke="#1a2b4a" stroke-width="1.6"/>
+      <rect x="562" y="536" width="162" height="30" rx="8" fill="#1a2b4a"/>
+      <text x="643" y="556" font-size="12" fill="#fff" text-anchor="middle" font-weight="bold">Purview</text>
+      <text x="572" y="584" font-size="10.5" fill="#333">監査(authoring+利用)</text><text x="714" y="584" font-size="10.5" text-anchor="end"><tspan fill="#2e6fd8">●</tspan><tspan fill="#c2620a">●</tspan></text>
+      <text x="572" y="602" font-size="10.5" fill="#333">DLP(M365 Copilot)</text><text x="714" y="602" font-size="10.5" text-anchor="end"><tspan fill="#2e6fd8">●</tspan></text>
+      <text x="572" y="620" font-size="10.5" fill="#333">保持ポリシー</text><text x="714" y="620" font-size="10.5" text-anchor="end"><tspan fill="#2e6fd8">●</tspan><tspan fill="#c2620a">●</tspan></text>
+      <text x="572" y="640" font-size="9.5" fill="#5a6472">AgentAdminActivity /</text>
+      <text x="572" y="654" font-size="9.5" fill="#5a6472">AgentSettingsAdminActivity</text>
+      <text x="572" y="668" font-size="9.5" fill="#5a6472">(管理操作の証跡)</text>
+      <text x="572" y="690" font-size="9.5" fill="#c0392b">「個別共有実施」を直接示す</text>
+      <text x="572" y="704" font-size="9.5" fill="#c0392b">イベント名は未確認</text>
+    </g>
+    <g>
+      <rect x="734" y="536" width="162" height="248" rx="8" fill="#fff" stroke="#1a2b4a" stroke-width="1.6"/>
+      <rect x="734" y="536" width="162" height="30" rx="8" fill="#1a2b4a"/>
+      <text x="815" y="556" font-size="12" fill="#fff" text-anchor="middle" font-weight="bold">Entra ID</text>
+      <text x="744" y="584" font-size="10.5" fill="#333">Entra Agent ID</text><text x="886" y="584" font-size="10.5" text-anchor="end"><tspan fill="#8894a8">?</tspan><tspan fill="#c2620a">●</tspan></text>
+      <text x="744" y="600" font-size="9.5" fill="#1e7a45">CS製は2026/7〜必須化</text>
+      <text x="744" y="620" font-size="10.5" fill="#333">条件付きアクセス対象化</text><text x="886" y="620" font-size="10.5" text-anchor="end"><tspan fill="#c2620a">●</tspan></text>
+      <text x="744" y="638" font-size="10.5" fill="#333">サインインログ</text><text x="886" y="638" font-size="10.5" text-anchor="end"><tspan fill="#c2620a">●</tspan></text>
+      <text x="744" y="660" font-size="9.5" fill="#5a6472">ID無しエージェントは</text>
+      <text x="744" y="674" font-size="9.5" fill="#5a6472">Registry で Shadow agent</text>
+      <text x="744" y="688" font-size="9.5" fill="#5a6472">(Critical)判定</text>
+      <text x="744" y="710" font-size="9.5" fill="#5a6472">AB製への適用は明記なし</text>
+    </g>
+    <g>
+      <rect x="906" y="536" width="162" height="248" rx="8" fill="#fff" stroke="#1a2b4a" stroke-width="1.6"/>
+      <rect x="906" y="536" width="162" height="30" rx="8" fill="#1a2b4a"/>
+      <text x="987" y="556" font-size="12" fill="#fff" text-anchor="middle" font-weight="bold">Graph API</text>
+      <text x="916" y="584" font-size="10.5" fill="#333">Package API List/Get</text><text x="1058" y="584" font-size="10.5" text-anchor="end"><tspan fill="#2e6fd8">●</tspan><tspan fill="#c2620a">●</tspan></text>
+      <text x="916" y="598" font-size="9.5" fill="#1e7a45">v1.0 GA(棚卸し)</text>
+      <text x="916" y="618" font-size="10.5" fill="#333">/block・/unblock</text><text x="1058" y="618" font-size="10.5" text-anchor="end"><tspan fill="#2e6fd8">●</tspan><tspan fill="#c2620a">●</tspan></text>
+      <text x="916" y="632" font-size="9.5" fill="#c0392b">beta・委任のみ・本番サポート外</text>
+      <text x="916" y="652" font-size="10.5" fill="#333">reassign(所有者再割当)</text><text x="1058" y="652" font-size="10.5" text-anchor="end"><tspan fill="#2e6fd8">●</tspan></text>
+      <text x="916" y="672" font-size="9.5" fill="#5a6472">ロール: AI Administrator</text>
+      <text x="916" y="692" font-size="9.5" fill="#c0392b">Agent 365 ライセンス要件の</text>
+      <text x="916" y="706" font-size="9.5" fill="#c0392b">記載矛盾あり(要実機確認)</text>
+    </g>
+    <!-- 凡例 -->
+    <text x="24" y="500" font-size="11.5" fill="#333">凡例: <tspan fill="#2e6fd8" font-weight="bold">● AB製に効く</tspan>  <tspan fill="#c2620a" font-weight="bold">● CS製に効く</tspan>  <tspan fill="#aab2bf" font-weight="bold">✕ 効かない</tspan>  <tspan fill="#8894a8" font-weight="bold">? 公式明記なし</tspan></text>
+  </svg>
+</div>
+
+<div class="callout co-blue"><b>図1の読み方:</b>AB製は「実体がPower Platform側、統制がM365管理センター側」というねじれ構造のため、PPACの環境系統制(マネージド環境・DLP)がAB製に届かない。逆にCS製の他チャネル公開はM365管理センターの承認を通らないため、PPAC(DLPのチャネル公開ブロック)でしか止められない。<b>両管理センターは相互補完であり、どちらか一方では全体をカバーできない</b>。</div>
+
+<!-- ============================================================ -->
+<h2 id="s6">6. 図解2 ─ AB製エージェント「個別共有」の統制タイムライン</h2>
+<div class="figwrap">
+  <p class="figcap">図2: 個別共有のライフサイクルと統制ポイント ─ 事前統制の空白地帯と、コマンドで固める事後統制</p>
+  <svg viewBox="0 0 1080 560" xmlns="http://www.w3.org/2000/svg" style="min-width:900px; width:100%; height:auto;">
+    <defs>
+      <marker id="arw2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8894a8"/></marker>
+    </defs>
+    <!-- タイムライン5段階 -->
+    <g>
+      <rect x="14" y="230" width="180" height="72" rx="8" fill="#fff" stroke="#1a2b4a" stroke-width="1.6"/>
+      <text x="104" y="258" font-size="13" font-weight="bold" fill="#1a2b4a" text-anchor="middle">① 作成</text>
+      <text x="104" y="278" font-size="10.5" fill="#333" text-anchor="middle">Agent Builder で作成</text>
+      <text x="104" y="293" font-size="10.5" fill="#333" text-anchor="middle">(既定は「自分のみ」)</text>
+    </g>
+    <line x1="194" y1="266" x2="234" y2="266" stroke="#8894a8" stroke-width="1.6" marker-end="url(#arw2)"/>
+    <g>
+      <rect x="236" y="230" width="180" height="72" rx="8" fill="#fdeeec" stroke="#c0392b" stroke-width="2"/>
+      <text x="326" y="258" font-size="13" font-weight="bold" fill="#c0392b" text-anchor="middle">② 個別共有の操作</text>
+      <text x="326" y="278" font-size="10.5" fill="#333" text-anchor="middle">特定ユーザー・グループを</text>
+      <text x="326" y="293" font-size="10.5" fill="#333" text-anchor="middle">指定して共有リンク生成</text>
+    </g>
+    <line x1="416" y1="266" x2="456" y2="266" stroke="#8894a8" stroke-width="1.6" marker-end="url(#arw2)"/>
+    <g>
+      <rect x="458" y="230" width="180" height="72" rx="8" fill="#fff" stroke="#1a2b4a" stroke-width="1.6"/>
+      <text x="548" y="258" font-size="13" font-weight="bold" fill="#1a2b4a" text-anchor="middle">③ 共有成立・利用</text>
+      <text x="548" y="278" font-size="10.5" fill="#333" text-anchor="middle">共有先はリンクを開くと</text>
+      <text x="548" y="293" font-size="10.5" fill="#333" text-anchor="middle">即利用可(実証済み)</text>
+    </g>
+    <line x1="638" y1="266" x2="678" y2="266" stroke="#8894a8" stroke-width="1.6" marker-end="url(#arw2)"/>
+    <g>
+      <rect x="680" y="230" width="180" height="72" rx="8" fill="#e9f7ef" stroke="#1e7a45" stroke-width="2"/>
+      <text x="770" y="258" font-size="13" font-weight="bold" fill="#1e7a45" text-anchor="middle">④ 検知(棚卸し)</text>
+      <text x="770" y="278" font-size="10.5" fill="#333" text-anchor="middle">Registry / Graph List(GA)</text>
+      <text x="770" y="293" font-size="10.5" fill="#333" text-anchor="middle">定期スナップショット差分</text>
+    </g>
+    <line x1="860" y1="266" x2="900" y2="266" stroke="#8894a8" stroke-width="1.6" marker-end="url(#arw2)"/>
+    <g>
+      <rect x="902" y="230" width="164" height="72" rx="8" fill="#e9f7ef" stroke="#1e7a45" stroke-width="2"/>
+      <text x="984" y="258" font-size="13" font-weight="bold" fill="#1e7a45" text-anchor="middle">⑤ 遮断</text>
+      <text x="984" y="278" font-size="10.5" fill="#333" text-anchor="middle">Block =テナント全体で</text>
+      <text x="984" y="293" font-size="10.5" fill="#333" text-anchor="middle">利用不能(リンク実質無効)</text>
+    </g>
+
+    <!-- 上段: 事前統制(効かないもの) -->
+    <rect x="14" y="26" width="1052" height="150" rx="10" fill="#fdeeec" opacity="0.6"/>
+    <text x="30" y="52" font-size="14" font-weight="bold" fill="#c0392b">事前統制 ─ ②を止められるものは存在しない(=空白地帯)</text>
+    <g>
+      <rect x="30" y="66" width="330" height="94" rx="6" fill="#fff" stroke="#eec7c2"/>
+      <text x="44" y="88" font-size="11.5" font-weight="bold" fill="#333">M365管理C「共有」設定(Specific/No users)</text>
+      <text x="44" y="106" font-size="10.5" fill="#c0392b">✕ 組織全体共有リンクの作成者制限のみ</text>
+      <text x="44" y="122" font-size="10.5" fill="#c0392b">✕ 個別共有は「still share directly」と公式明記</text>
+      <text x="44" y="138" font-size="10.5" fill="#c0392b">✕ 設定のコマンド操作APIも公式には存在しない</text>
+      <text x="44" y="154" font-size="9.5" fill="#5a6472">(内部API[nodoc]はサポート外・仕様限界も同じ)</text>
+    </g>
+    <g>
+      <rect x="376" y="66" width="330" height="94" rx="6" fill="#fff" stroke="#eec7c2"/>
+      <text x="390" y="88" font-size="11.5" font-weight="bold" fill="#333">PPAC マネージド環境「共有制限」</text>
+      <text x="390" y="106" font-size="10.5" fill="#c0392b">✕ 対象は「認証必須エージェント」(CS製の共有)</text>
+      <text x="390" y="122" font-size="10.5" fill="#c0392b">✕ AB製が対象になる公式記載なし</text>
+      <text x="390" y="140" font-size="9.5" fill="#5a6472">(既定環境マネージド化はCS製の共有統制として有効。</text>
+      <text x="390" y="154" font-size="9.5" fill="#5a6472">別紙: 事前影響確認手順書を参照)</text>
+    </g>
+    <g>
+      <rect x="722" y="66" width="344" height="94" rx="6" fill="#fff" stroke="#eec7c2"/>
+      <text x="736" y="88" font-size="11.5" font-weight="bold" fill="#333">作成入口の抑止(参考)</text>
+      <text x="736" y="106" font-size="10.5" fill="#333">△ User access / サービスプラン無効化</text>
+      <text x="736" y="122" font-size="10.5" fill="#c0392b">✕ 当社方針NG(全社Premium推進)・60日試用の抜け穴</text>
+      <text x="736" y="140" font-size="9.5" fill="#5a6472">GUID: fe6c28b3-d468-44ea-bbd0-a10a5167435c</text>
+      <text x="736" y="154" font-size="9.5" fill="#5a6472">併用必須: MSCommerce で試用/購入の自己取得遮断</text>
+    </g>
+    <line x1="326" y1="176" x2="326" y2="226" stroke="#c0392b" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#arw2)"/>
+
+    <!-- 下段: 事後統制 -->
+    <rect x="14" y="330" width="1052" height="204" rx="10" fill="#e9f7ef" opacity="0.55"/>
+    <text x="30" y="356" font-size="14" font-weight="bold" fill="#1e7a45">事後統制 ─ コマンドで固める detect &amp; remediate(半自動が現実解)</text>
+    <g>
+      <rect x="30" y="370" width="330" height="150" rx="6" fill="#fff" stroke="#bfe5cd"/>
+      <text x="44" y="392" font-size="11.5" font-weight="bold" fill="#333">④ 検知の実装</text>
+      <text x="44" y="410" font-size="10.5" fill="#333">・GET /v1.0/copilot/admin/catalog/packages</text>
+      <text x="60" y="426" font-size="10" fill="#1e7a45">(GA・AI Administrator・棚卸しの正)</text>
+      <text x="44" y="444" font-size="10.5" fill="#333">・type = shared をクライアント側で抽出</text>
+      <text x="44" y="462" font-size="10.5" fill="#333">・前回スナップショットと差分 → 新規共有を検出</text>
+      <text x="44" y="480" font-size="10.5" fill="#333">・代替: Registry CSV / PPACインベントリ</text>
+      <text x="44" y="500" font-size="9.5" fill="#c0392b">注: Agent 365ライセンス要件の記載矛盾 → 要実機確認</text>
+    </g>
+    <g>
+      <rect x="376" y="370" width="330" height="150" rx="6" fill="#fff" stroke="#bfe5cd"/>
+      <text x="390" y="392" font-size="11.5" font-weight="bold" fill="#333">⑤ 遮断の実装(AB製)</text>
+      <text x="390" y="410" font-size="10.5" fill="#333">・第一選択: Agent Registry の GUI で Block</text>
+      <text x="406" y="426" font-size="10" fill="#1e7a45">(確実・公式導線。所有者再割当/削除も可)</text>
+      <text x="390" y="444" font-size="10.5" fill="#333">・大量時: POST …/packages/{id}/block</text>
+      <text x="406" y="462" font-size="10" fill="#c0392b">beta・委任のみ・本番サポート外・不動作報告あり</text>
+      <text x="390" y="480" font-size="10.5" fill="#333">・効果: 組織全体で利用不能=共有リンク実質無効</text>
+      <text x="390" y="500" font-size="9.5" fill="#5a6472">既存共有は「共有」設定では失効しない → Blockで止める</text>
+    </g>
+    <g>
+      <rect x="722" y="370" width="344" height="150" rx="6" fill="#fff" stroke="#bfe5cd"/>
+      <text x="736" y="392" font-size="11.5" font-weight="bold" fill="#333">⑤' 遮断の実装(CS製はこちら)</text>
+      <text x="736" y="410" font-size="10.5" fill="#333">・検疫API(botQuarantine)= GA・サポート対象</text>
+      <text x="752" y="426" font-size="10" fill="#1e7a45">作成者テスト以外の全チャネルで利用不能</text>
+      <text x="736" y="444" font-size="10.5" fill="#333">・マネージド環境の共有制限(事前)+DLP(公開遮断)</text>
+      <text x="736" y="462" font-size="10.5" fill="#333">・カタログ掲載分は Update-M365TeamsApp でも可</text>
+      <text x="736" y="482" font-size="9.5" fill="#5a6472">Firewall有効環境ではM365管理C側アクションが失敗</text>
+      <text x="736" y="496" font-size="9.5" fill="#5a6472">→ その場合も検疫APIが公式回避策</text>
+    </g>
+    <line x1="770" y1="306" x2="770" y2="326" stroke="#1e7a45" stroke-width="1.6" marker-end="url(#arw2)"/>
+  </svg>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="s7">7. 統制マトリクス表(統合版)</h2>
+<div class="card">
+  <p class="small">対象列: <b>AB製</b> = Agent Builder製 / <b>CS-M365</b> = CS製をTeams・M365 Copilotチャネルに公開 / <b>CS-他</b> = CS製をWeb・SharePoint等に公開。○=公式に効く、△=条件付き/一部、✕=効かない、<b>?</b>=公式明記なし。</p>
+  <table>
+    <tr><th>統制ポイント</th><th style="width:90px;">AB製</th><th style="width:90px;">CS-M365</th><th style="width:90px;">CS-他</th><th style="width:190px;">管理画面</th></tr>
+    <tr><td>User access(利用者制御)</td><td>○</td><td>○(ストア配布分)</td><td>✕(チャネル側で制御)</td><td>M365管理C &gt; エージェント設定</td></tr>
+    <tr><td>Allowed agent types(種類の許可)</td><td>○</td><td>○</td><td>✕</td><td>M365管理C</td></tr>
+    <tr><td><b>Sharing(組織全体共有リンク制限)</b></td><td><b>○(AB製のみと明記)</b></td><td>✕</td><td>✕</td><td>M365管理C</td></tr>
+    <tr><td>Agent management rules</td><td>○(所有者再割当はAB製のみ)</td><td>○(1P一括導入等)</td><td>✕</td><td>M365管理C</td></tr>
+    <tr><td>Agent Registry(棚卸し/Block/Export)</td><td>○(Shared by creator)</td><td>○(Published by your org等)</td><td>✕(登録されない)</td><td>M365管理C+Graph API</td></tr>
+    <tr><td>管理者承認(Requested agents)</td><td>○(組織カタログ提出時)</td><td>○(Show to everyone提出時)</td><td>─</td><td>M365管理C/Teams管理C(UAM同期)</td></tr>
+    <tr><td>Graph Package API List/Get(GA)/block(beta)</td><td>○</td><td>○</td><td>✕</td><td>Graph API(AI Administrator)</td></tr>
+    <tr><td>Teamsアプリ集中管理(Update-M365TeamsApp)</td><td>△(カタログ掲載分。個別共有分は明文なし)</td><td>○</td><td>✕</td><td>Teams管理C/PowerShell</td></tr>
+    <tr><td>環境管理・環境グループ/routing</td><td>△(環境非表示・操作不可)</td><td>○</td><td>○</td><td>PPAC</td></tr>
+    <tr><td><b>マネージド環境の共有制限</b></td><td><b>✕(対象の記載なし)</b></td><td>○(<b>認証必須エージェントのみ</b>)</td><td>○(同左)</td><td>PPAC(マネージド環境)</td></tr>
+    <tr><td>Power Platform DLP(Copilot Studio機能群)</td><td><b>?(公式明記なし)</b></td><td>○(チャネル公開ブロック含む)</td><td>○</td><td>PPAC &gt; データポリシー</td></tr>
+    <tr><td>検疫API(botQuarantine・GA)</td><td>✕</td><td>○</td><td>○</td><td>Power Platform API</td></tr>
+    <tr><td>Power Platform インベントリ</td><td>○(下書き含む)</td><td>○</td><td>○</td><td>PPAC(+API/ARG)</td></tr>
+    <tr><td>Copilot Credits/従量課金管理</td><td>△(PAYG設定時のみ)</td><td>○(非ライセンス者利用分)</td><td>○</td><td>PPAC</td></tr>
+    <tr><td>Entra Agent ID(条件付きアクセス/ログ)</td><td><b>?(明記なし)</b></td><td>○(2026/7〜必須)</td><td>○(同左)</td><td>Entra管理C</td></tr>
+    <tr><td>Purview 監査・DLP(M365 Copilot)・保持</td><td>○</td><td>○(M365 Copilot内利用分)</td><td>△</td><td>Purview</td></tr>
+  </table>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="s8">8. 確認できなかったこと(未確認事項)</h2>
+<div class="card">
+  <p class="small">以下は公開情報で確定できなかった事項です。推測で断定していません。実機確認またはMicrosoftへの確認が必要です。</p>
+  <ol>
+    <li><b>Graph Package APIの「Agent 365ライセンス必須」要件の実際の適用範囲:</b>Learn全ページは必須と記載・コミュニティは未保持403を報告する一方、GA案内MC1173195は「追加ライセンス不要」と記載しており矛盾。当社テナント(E3+M365 Copilot)での実挙動は要実機確認。</li>
+    <li><b><code>type eq 'shared'</code> のサーバー側$filter可否</b>(現行フィルター一覧に無し。クライアント側フィルターで代替可のため実務影響は小)。</li>
+    <li><b>Blockが既存共有リンクを「無効化」する明文</b>(「組織全体で誰も使用できない」記述からの帰結であり、リンクオブジェクトの失効仕様自体は非文書化)。</li>
+    <li><b>「共有」設定を読み書きする公式APIの不存在の証明</b>(公開文書に皆無、という消極的確認)。nodocカタログ内の該当エンドポイント具体パスも未確認。</li>
+    <li><b>個別共有された「Shared by creator」エージェントがTeams管理センター/Update-M365TeamsAppの管理対象に現れるか</b>(ACM文書は「apps and copilot agents」と言うのみ)。</li>
+    <li><b>個別共有の実施を直接示す監査イベント名</b>(AgentSharedのような操作名は未確認)。</li>
+    <li><b>AB製エージェントの格納環境の明示</b>(「専用のM365 Copilot Chat環境にホストされる」は非公式ブログのみ。公式は「Dataverse非消費」「environment IDあり」「フル版に当該環境非表示(課金管理用)」まで)。</li>
+    <li><b>AB製へのPower Platform DLP適用の明文/Entra Agent ID自動付与の適用</b>(いずれも公式明記なし。Registryの「Entra Agent ID無し=Shadow agent」判定から統合方向は示唆されるが断定しない)。</li>
+    <li><b>PPACマネージド環境の共有制限がAB製に「効かない」ことの直接的明文</b>(「認証必須エージェントのみ」からの消極的確認)。</li>
+    <li>blockの委任専用制約を回避する公式な無人実行手段(なし=確認できず)。</li>
+  </ol>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="s9">9. 出典一覧</h2>
+<div class="card">
+  <h4>Microsoft Learn(一次情報)</h4>
+  <ul class="small" style="line-height:1.9;">
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-365/admin/manage/agent-settings" target="_blank" rel="noopener">Agent settings(User access/種類/Sharing ─ AB製のみ・個別共有対象外の明記)</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-365/admin/manage/agent-registry" target="_blank" rel="noopener">Agent Registry(棚卸し・Block・所有者再割当・Agents at risk・AI Admin Role)</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-365/admin/manage/agent-actions" target="_blank" rel="noopener">Agent actions(Blockの効果・PP Firewall環境での失敗)</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-365/admin/manage/manage-copilot-agents-integrated-apps" target="_blank" rel="noopener">Manage Copilot agents in integrated apps</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/agent-builder" target="_blank" rel="noopener">Agent Builder in Microsoft 365 Copilot(実体・Dataverse非消費・environment ID)</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/agent-builder-share-manage-agents" target="_blank" rel="noopener">Share and manage agents built with Microsoft 365 Copilot(共有3種・既存共有は失効しない)</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/copy-agent-to-copilot-studio" target="_blank" rel="noopener">Copy an agent to Copilot Studio(AB製→フル版昇格)</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/api/admin-settings/package/overview" target="_blank" rel="noopener">Package Management API overview(preview区分)</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/api/admin-settings/package/copilotpackages-list" target="_blank" rel="noopener">copilotpackages: List(v1.0/beta・権限・$filter)</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/api/admin-settings/package/copilotpackage-block" target="_blank" rel="noopener">copilotpackage: block(beta・委任のみ)</a> / <a href="https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/api/admin-settings/package/copilotpackage-unblock" target="_blank" rel="noopener">unblock</a> / <a href="https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/api/admin-settings/package/resources/copilotpackage" target="_blank" rel="noopener">リソース定義(type列挙値)</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/copilot/microsoft-365/agent-essentials/m365-agents-admin-guide" target="_blank" rel="noopener">M365 agents admin guide(管理全体像・UAM)</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/publication-add-bot-to-microsoft-teams" target="_blank" rel="noopener">Connect and configure an agent for Teams and Microsoft 365 Copilot(アプリパッケージ・配布4経路・承認)</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/admin-data-loss-prevention" target="_blank" rel="noopener">Configure data policies for agents(DLP・チャネル公開ブロック・全テナント強制)</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/admin-sharing-controls-limits" target="_blank" rel="noopener">Sharing controls and limits(認証必須エージェントのみ)</a> / <a href="https://learn.microsoft.com/en-us/power-platform/admin/managed-environment-sharing-limits" target="_blank" rel="noopener">Limit sharing(マネージド環境)</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/admin-api-quarantine" target="_blank" rel="noopener">Quarantine agents(検疫API・GA)</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/power-platform/admin/power-platform-inventory" target="_blank" rel="noopener">Power Platform inventory(CS製+AB製の棚卸し・既知の制限)</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/environments-first-run-experience" target="_blank" rel="noopener">Work with Power Platform environments(M365 Copilot Chat環境=課金管理用)</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/admin-use-entra-agent-identities" target="_blank" rel="noopener">Entra Agent ID(2026/7〜自動作成必須化)</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/microsoftteams/app-centric-management" target="_blank" rel="noopener">App centric management</a> / <a href="https://learn.microsoft.com/en-us/powershell/module/teams/update-m365teamsapp" target="_blank" rel="noopener">Update-M365TeamsApp</a> / <a href="https://learn.microsoft.com/en-us/microsoftteams/uam-tac-mac" target="_blank" rel="noopener">UAM(TAC⇔MAC同期)</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/billing-licensing" target="_blank" rel="noopener">Copilot Studio licensing</a> / <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/faq-billing-licensing" target="_blank" rel="noopener">Billing FAQ(M365 Copilot保持者は追加課金なしの範囲)</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/admin-logging-copilot-studio" target="_blank" rel="noopener">Copilot Studio 監査</a> / <a href="https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/data-privacy-security" target="_blank" rel="noopener">AB製のデータ保護・監査</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/microsoft-agent-365/admin/graph-api" target="_blank" rel="noopener">Microsoft Agent 365 Graph API</a></li>
+  </ul>
+  <h4>メッセージセンター/公式ブログ</h4>
+  <ul class="small" style="line-height:1.9;">
+    <li><a href="https://mc.merill.net/message/MC1173195" target="_blank" rel="noopener">MC1173195(Package API v1.0 GA化・「追加ライセンス不要」記載)</a> / <a href="https://mc.merill.net/message/MC1138797" target="_blank" rel="noopener">MC1138797(組織全体共有リンク制御)</a></li>
+    <li><a href="https://www.microsoft.com/en-us/security/blog/2026/02/12/copilot-studio-agent-security-top-10-risks-detect-prevent/" target="_blank" rel="noopener">Copilot Studio agent security: Top 10 risks(Microsoft Security Blog)</a></li>
+    <li><a href="https://github.com/microsoft/copilot-agent-inventory-samples" target="_blank" rel="noopener">microsoft/copilot-agent-inventory-samples(公式サンプル)</a></li>
+  </ul>
+  <h4>検証済みコミュニティ情報(二次情報として利用)</h4>
+  <ul class="small" style="line-height:1.9;">
+    <li><a href="https://michev.info/blog/post/7704/first-iteration-of-agent-365-apis-now-available-on-the-graph" target="_blank" rel="noopener">Vasil Michev: Agent 365 APIs 実測(2026-04)</a> / <a href="https://michev.info/blog/post/7851/primer-bulk-actions-with-the-agent-365-api" target="_blank" rel="noopener">同: バルク操作パターン(2026-05)</a></li>
+    <li><a href="https://office365itpros.com/2025/05/19/microsoft-365-copilot-license-sp/" target="_blank" rel="noopener">Office 365 for IT Pros: M365 Copilotサービスプラン全量(GUID・60日試用の抜け穴)</a></li>
+    <li><a href="https://blog-en.topedia.com/2026/05/retirement-of-the-agentregistry-api-and-new-licensing-requirements-for-the-agent-365-graph-api/" target="_blank" rel="noopener">Topedia: Agent 365 API ライセンス要件・403報告(2026-05)</a> / <a href="https://blog-en.topedia.com/2026/02/auditing-copilot-agent-changes-with-microsoft-purview/" target="_blank" rel="noopener">同: Purview監査レコード種別(2026-02)</a></li>
+    <li><a href="https://nodoc.nathanmcnulty.com/" target="_blank" rel="noopener">nodoc: 非公開ポータルAPIカタログ(非公式・サポート外)</a></li>
+  </ul>
+</div>
+
+<footer>
+  本書は 2026年7月28日時点の公開情報に基づく。Graph beta API・非公開APIに関する記述は将来予告なく変更され得る。実装前に「8. 未確認事項」の実機確認を推奨。<br>
+  Copilot Studio エージェント共有制限プロジェクト 調査シリーズ第3弾 ─ コマンド実施手段と管理構造 v1.0
+</footer>
+</div>
+</body>
+</html>
